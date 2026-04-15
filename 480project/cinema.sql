@@ -13,31 +13,52 @@ NOTE: TODOs are not exhaustive!!!
 
 -- ********** SECTION 0 **********  
 -- TABLE: administrator
-CREATE TABLE IF NOT EXISTS administrator (
-    emailaddress TEXT PRIMARY KEY
+CREATE TABLE IF NOT EXISTS Administrator (
+    email_address TEXT PRIMARY KEY
 );
 
--- ********** SECTION 1 **********  
+-- ********** SECTION 1 ********** - DONE
 -- SECTION 1 TODO: ensure that there is proper referencing between tables
 -- TABLES: client, payment_method, ticket_sale
 
-
-CREATE TABLE IF NOT EXISTS client (
-    emailaddress TEXT PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS Client (
+    email_address TEXT PRIMARY KEY,
     name TEXT NOT NULL,
     address TEXT,
-    movieinterests TEXT,
-    rewardprogram BOOLEAN DEFAULT FALSE
+    movie_interests TEXT,
+    rewards_program BOOLEAN DEFAULT FALSE
 );
 
-CREATE TABLE IF NOT EXISTS payment_method (
-    payment_id SERIAL NOT NULL PRIMARY KEY 
+-- email address isnt unique as they can have many payment methods
+CREATE TABLE IF NOT EXISTS Paymentmethod (
+    payment_id SERIAL NOT NULL PRIMARY KEY, 
+    email_address TEXT NOT NULL,
+    FOREIGN KEY (email_address) REFERENCES Client(email_address) ON UPDATE CASCADE ON DELETE CASCADE
 );
--- TODO: implement inheritance for debit & credit cards
+-- TODO: implement inheritance for debit & credit cards - DONE
 
-CREATE TABLE IF NOT EXISTS ticket_sale (
+-- linked Paymentmethod payment_id to Debitcard payment_id, if the Paymentmethod is updated/deleted, we also alter that row for any of these 2 schemas
+-- card number is unique bc we alr use payment method as primary + wouldnt make sense to have duplicate entries 
+
+CREATE TABLE IF NOT EXISTS Debitcard (
+    payment_id INT PRIMARY KEY,
+    card_number TEXT NOT NULL UNIQUE,
+    FOREIGN KEY (payment_id) REFERENCES Paymentmethod(payment_id) ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS Creditcard (
+    payment_id INT PRIMARY KEY,
+    card_number TEXT NOT NULL UNIQUE,
+    billing_address TEXT,
+    FOREIGN KEY (payment_id) REFERENCES Paymentmethod(payment_id) ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+-- orderid uniquely identifies each ticket sale, and payment_id shows which payment method was used
+CREATE TABLE IF NOT EXISTS Ticketsale (
     order_id SERIAL NOT NULL PRIMARY KEY,
-    num_sold INT NOT NULL
+    payment_id INT NOT NULL,
+    num_sold INT NOT NULL,
+    FOREIGN KEY (payment_id) REFERENCES Paymentmethod(payment_id) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
 -- SECTION 1-2 TODO: refer "ticket_sale" to "screening"
@@ -47,22 +68,22 @@ CREATE TABLE IF NOT EXISTS ticket_sale (
 -- TABLES: screening, theater, movie, language
 
 -- TODO: implement the weak entity "screening"
-CREATE TABLE IF NOT EXISTS theater (
-    theaterid SERIAL PRIMARY KEY,
-    maxnumberofseats INT NOT NULL,
+CREATE TABLE IF NOT EXISTS Theater (
+    theater_id SERIAL PRIMARY KEY,
+    max_seats INT NOT NULL,
     features TEXT
 );
 
-CREATE TABLE IF NOT EXISTS movie (
+CREATE TABLE IF NOT EXISTS Movie (
     title TEXT PRIMARY KEY,
-    releasedate DATE NOT NULL,
+    release_date DATE NOT NULL,
     runtime INT NOT NULL,
-    originallanguage TEXT NOT NULL,
-    majorstudio BOOLEAN DEFAULT FALSE
+    original_language TEXT NOT NULL,
+    major_studio BOOLEAN DEFAULT FALSE
 );
 
-CREATE TABLE IF NOT EXISTS language (
-    lang_name TEXT NOT NULL PRIMARY KEY
+CREATE TABLE IF NOT EXISTS Language (
+    language_name TEXT NOT NULL PRIMARY KEY
 );
 
 -- SECTION 1-3 TODO: refer "movie" to "person" 
@@ -72,13 +93,13 @@ CREATE TABLE IF NOT EXISTS language (
 -- SECTION 3 TODO: ensure that there is proper referencing between tables
 -- TABLES: award, person
 
-CREATE TABLE IF NOT EXISTS person (
+CREATE TABLE IF NOT EXISTS Person (
     name TEXT NOT NULL PRIMARY KEY,
     birthday DATE NOT NULL,
     biography TEXT
 );
 
-CREATE TABLE IF NOT EXISTS award (
+CREATE TABLE IF NOT EXISTS Award (
     award_name TEXT NOT NULL, 
     year SMALLINT,
     role TEXT NOT NULL,
