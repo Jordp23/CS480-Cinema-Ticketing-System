@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS Administrator (
 CREATE TABLE IF NOT EXISTS Client (
     email_address TEXT PRIMARY KEY,
     name TEXT NOT NULL,
-    address TEXT,
+    address TEXT NOT NULL,
     movie_interests TEXT,
     rewards_program BOOLEAN DEFAULT FALSE
 );
@@ -49,14 +49,14 @@ CREATE TABLE IF NOT EXISTS Debitcard (
 CREATE TABLE IF NOT EXISTS Creditcard (
     payment_id INT PRIMARY KEY,
     card_number TEXT NOT NULL UNIQUE,
-    billing_address TEXT,
+    billing_address TEXT NOT NULL,
     FOREIGN KEY (payment_id) REFERENCES Paymentmethod(payment_id) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
 -- orderid uniquely identifies each ticket sale, and payment_id shows which payment method was used
 CREATE TABLE IF NOT EXISTS Ticketsale (
-    order_id SERIAL NOT NULL PRIMARY KEY,
-    payment_id INT NOT NULL,
+    order_id SERIAL PRIMARY KEY,
+    payment_id INT, -- allow for null (anonymous buyer)
     num_sold INT NOT NULL,
     FOREIGN KEY (payment_id) REFERENCES Paymentmethod(payment_id) ON UPDATE CASCADE ON DELETE CASCADE
 );
