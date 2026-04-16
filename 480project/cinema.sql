@@ -61,7 +61,7 @@ CREATE TABLE IF NOT EXISTS Ticketsale (
     FOREIGN KEY (payment_id) REFERENCES Paymentmethod(payment_id) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
--- SECTION 1-2 TODO: refer "ticket_sale" to "screening"
+-- SECTION 1 -> 2 TODO: refer "ticket_sale" to "screening"
 
 -- ********** SECTION 2 **********  
 -- SECTION 2 TODO: ensure that there is proper referencing between tables
@@ -86,7 +86,7 @@ CREATE TABLE IF NOT EXISTS Language (
     language_name TEXT NOT NULL PRIMARY KEY
 );
 
--- SECTION 1-3 TODO: refer "movie" to "person" 
+-- SECTION 2 -> 3 TODO: refer "movie" to "person" 
 -- This is a *MAJOR* TODO, since this will implement the "role" relation for person to table
 
 -- ********** SECTION 3 **********  
