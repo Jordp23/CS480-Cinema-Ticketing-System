@@ -170,6 +170,8 @@ CREATE TABLE IF NOT EXISTS Directed (
     name TEXT NOT NULL,
     title TEXT NOT NULL,
     PRIMARY KEY (name, title),
+
+    -- references to other tables Person & Movie
     FOREIGN KEY (name) REFERENCES Person(name) ON UPDATE CASCADE ON DELETE CASCADE,
     FOREIGN KEY (title) REFERENCES Movie(title) ON UPDATE CASCADE ON DELETE CASCADE
 );
@@ -178,6 +180,8 @@ CREATE TABLE IF NOT EXISTS Produced (
     name TEXT NOT NULL,
     title TEXT NOT NULL,
     PRIMARY KEY (name, title),
+
+    -- references to other tables Person & Movie
     FOREIGN KEY (name) REFERENCES Person(name) ON UPDATE CASCADE ON DELETE CASCADE,
     FOREIGN KEY (title) REFERENCES Movie(title) ON UPDATE CASCADE ON DELETE CASCADE
 );
@@ -186,6 +190,8 @@ CREATE TABLE IF NOT EXISTS Scripted (
     name TEXT NOT NULL,
     title TEXT NOT NULL,
     PRIMARY KEY (name, title),
+
+    -- references to other tables Person & Movie
     FOREIGN KEY (name) REFERENCES Person(name) ON UPDATE CASCADE ON DELETE CASCADE,
     FOREIGN KEY (title) REFERENCES Movie(title) ON UPDATE CASCADE ON DELETE CASCADE
 );
@@ -195,6 +201,8 @@ CREATE TABLE IF NOT EXISTS StarsIn (
     title    TEXT NOT NULL,
     character_name TEXT NOT NULL,
     PRIMARY KEY (name, title, character_name),
+
+    -- references to other tables Person & Movie
     FOREIGN KEY (name) REFERENCES Person(name) ON UPDATE CASCADE ON DELETE CASCADE,
     FOREIGN KEY (title) REFERENCES Movie(title) ON UPDATE CASCADE ON DELETE CASCADE
 );
