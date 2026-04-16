@@ -85,15 +85,16 @@ INSERT INTO Creditcard (payment_id, card_number, billing_address) VALUES
 -- 2. view the table
 SELECT * FROM Creditcard;
 
+-- TODO: restructure this after move to section 2
 -- +++++++ TICKET SALE +++++++
 -- 1. insert table
 -- registered client
-INSERT INTO Ticketsale (order_id, payment_id, num_sold) VALUES
-(1, 0, 2);
+-- INSERT INTO Ticketsale (order_id, payment_id, num_sold) VALUES
+-- (1, 0, 2);
 
--- anonymous ticket (no payment method )
-INSERT INTO Ticketsale (order_id, num_sold) VALUES
-(0, 3);
+-- -- anonymous ticket (no payment method )
+-- INSERT INTO Ticketsale (order_id, num_sold) VALUES
+-- (0, 3);
 
 -- 2. view table
 SELECT * FROM Ticketsale;
@@ -244,6 +245,129 @@ SELECT '********* END Section 2 Testing *********';
 ********* BEGIN Section 3 Testing *********
 TABLES: award, person
 */
+-- +++++++ PERSON +++++++
+SELECT '********* BEGIN Section 3 Testing *********';
+-- 0. setup
+INSERT INTO Movie (title, release_date, runtime, original_language, major_studio) VALUES
+('Interstellar', '2014-11-07', 169, 'English', TRUE),
+('Spirited Away', '2001-07-20', 125, 'Japanese', TRUE),
+('The Wind Rises', '2013-07-20', 126, 'Japanese', TRUE),
+('Parasite', '2019-05-30', 132, 'Korean', FALSE);
 
+-- 1. insert table
+INSERT INTO Person (name, birthday, biography) VALUES
+('Christopher Nolan', '1970-07-30', 'British-American filmmaker known for Interstellar and The Dark Knight.'),
+('Matthew McConaughey', '1969-11-04', 'American actor known for Interstellar and Dallas Buyers Club.'),
+('Hayao Miyazaki', '1941-01-05', 'Japanese animator and filmmaker, co-founder of Studio Ghibli.'),
+('Bong Joon-ho', '1969-09-14', 'South Korean filmmaker known for Parasite.');
+
+-- 2. view table
+SELECT * FROM Person;
+
+
+-- +++++++ AWARD +++++++
+-- 1. insert table
+INSERT INTO Award (award_name, year, role, name, title) VALUES
+('Oscar', 2020, 'director', 'Bong Joon-ho', 'Parasite'),
+('Academy Honorary Award', 2014, 'director', 'Hayao Miyazaki', 'The Wind Rises'),
+('Oscar', 2015, 'director', 'Christopher Nolan', 'Interstellar');
+
+-- 2. view table
+SELECT * FROM Award;
+
+-- 3. constraint test: person must exist
+INSERT INTO Award (award_name, year, role, name, title) VALUES
+('Oscar', 2020, 'actor', 'John Doe', 'Interstellar'); -- should ERROR (person doesn't exist)
+
+-- 4. constraint test: movie must exist
+INSERT INTO Award (award_name, year, role, name, title) VALUES
+('Oscar', 2020, 'director', 'Bong Joon-ho', 'Inception'); -- should ERROR (movie doesn't exist)
+
+
+-- +++++++ DIRECTED +++++++
+-- 1. insert table
+INSERT INTO Directed (name, title) VALUES
+('Christopher Nolan', 'Interstellar'),
+('Hayao Miyazaki', 'Spirited Away'),
+('Hayao Miyazaki', 'The Wind Rises'),
+('Bong Joon-ho', 'Parasite');
+
+-- 2. view table
+SELECT * FROM Directed;
+
+-- 3. constraint test: duplicate entry
+INSERT INTO Directed (name, title) VALUES
+('Christopher Nolan', 'Interstellar'); -- should ERROR (primary key violation)
+
+-- 4. constraint test: person must exist
+INSERT INTO Directed (name, title) VALUES
+('John Doe', 'Interstellar'); -- should ERROR (foreign key violation)
+
+
+-- +++++++ PRODUCED +++++++
+-- 1. insert table
+INSERT INTO Produced (name, title) VALUES
+('Christopher Nolan', 'Interstellar'),
+('Hayao Miyazaki', 'Spirited Away'),
+('Hayao Miyazaki', 'The Wind Rises'),
+('Bong Joon-ho', 'Parasite');
+
+-- 2. view table
+SELECT * FROM Produced;
+
+-- 3. constraint test: duplicate entry
+INSERT INTO Produced (name, title) VALUES
+('Bong Joon-ho', 'Parasite'); -- should ERROR (primary key violation)
+
+
+-- +++++++ SCRIPTED +++++++
+-- 1. insert table
+INSERT INTO Scripted (name, title) VALUES
+('Christopher Nolan', 'Interstellar'),
+('Hayao Miyazaki', 'Spirited Away'),
+('Hayao Miyazaki', 'The Wind Rises'),
+('Bong Joon-ho', 'Parasite');
+
+-- 2. view table
+SELECT * FROM Scripted;
+
+-- 3. constraint test: duplicate entry
+INSERT INTO Scripted (name, title) VALUES
+('Hayao Miyazaki', 'Spirited Away'); -- should ERROR (primary key violation)
+
+
+-- +++++++ STARS IN +++++++
+-- 1. insert table
+INSERT INTO StarsIn (name, title, character_name) VALUES
+('Matthew McConaughey', 'Interstellar', 'Cooper'),
+('Matthew McConaughey', 'Interstellar', 'Old Cooper'); -- same actor, second character
+
+-- 2. view table
+SELECT * FROM StarsIn;
+
+-- 3. constraint test: same actor, same movie, same character should ERROR
+INSERT INTO StarsIn (name, title, character_name) VALUES
+('Matthew McConaughey', 'Interstellar', 'Cooper'); -- should ERROR (primary key violation)
+
+-- 4. constraint test: person must exist
+INSERT INTO StarsIn (name, title, character_name) VALUES
+('John Doe', 'Interstellar', 'Cooper'); -- should ERROR (foreign key violation)
+
+-- 5. view full actor-movie-character breakdown
+SELECT name AS actor, title AS movie, character_name
+FROM StarsIn;
+
+-- remove tables
+DELETE FROM Person;
+DELETE FROM Award;
+DELETE FROM Produced;
+DELETE FROM Scripted;
+DELETE FROM StarsIn;
 -- ********* END Section 3 Testing *********
+SELECT '********* END Section 3 Testing *********';
+
+
+
+
+
 

@@ -33,6 +33,8 @@ CREATE TABLE IF NOT EXISTS Client (
 CREATE TABLE IF NOT EXISTS Paymentmethod (
     payment_id SERIAL NOT NULL PRIMARY KEY, 
     email_address TEXT NOT NULL,
+    
+    -- references to client
     FOREIGN KEY (email_address) REFERENCES Client(email_address) ON UPDATE CASCADE ON DELETE CASCADE
 );
 -- TODO: implement inheritance for debit & credit cards - DONE
@@ -43,6 +45,8 @@ CREATE TABLE IF NOT EXISTS Paymentmethod (
 CREATE TABLE IF NOT EXISTS Debitcard (
     payment_id INT PRIMARY KEY,
     card_number TEXT NOT NULL UNIQUE,
+
+    -- reference to pm
     FOREIGN KEY (payment_id) REFERENCES Paymentmethod(payment_id) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
@@ -50,6 +54,8 @@ CREATE TABLE IF NOT EXISTS Creditcard (
     payment_id INT PRIMARY KEY,
     card_number TEXT NOT NULL UNIQUE,
     billing_address TEXT NOT NULL,
+    
+    -- reference to pm
     FOREIGN KEY (payment_id) REFERENCES Paymentmethod(payment_id) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
@@ -58,6 +64,7 @@ CREATE TABLE IF NOT EXISTS Creditcard (
 --     order_id SERIAL PRIMARY KEY,
 --     payment_id INT, -- allow for null (anonymous buyer)
 --     num_sold INT NOT NULL,
+    
 --     FOREIGN KEY (payment_id) REFERENCES Paymentmethod(payment_id) ON UPDATE CASCADE ON DELETE CASCADE
 -- );
 
@@ -149,8 +156,45 @@ CREATE TABLE IF NOT EXISTS Award (
     award_name TEXT NOT NULL, 
     year SMALLINT,
     role TEXT NOT NULL,
-    PRIMARY KEY (award_name, year, role)
+    name TEXT NOT NULL,
+    title TEXT NOT NULL,
+    PRIMARY KEY (award_name, year, role),
+    
+    -- references to other tables Person & Movie
+    FOREIGN KEY (name) REFERENCES Person(name) ON UPDATE CASCADE ON DELETE CASCADE,
+    FOREIGN KEY (title) REFERENCES Movie(title) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
+-- roles
+CREATE TABLE IF NOT EXISTS Directed (
+    name TEXT NOT NULL,
+    title TEXT NOT NULL,
+    PRIMARY KEY (name, title),
+    FOREIGN KEY (name) REFERENCES Person(name) ON UPDATE CASCADE ON DELETE CASCADE,
+    FOREIGN KEY (title) REFERENCES Movie(title) ON UPDATE CASCADE ON DELETE CASCADE
+);
 
+CREATE TABLE IF NOT EXISTS Produced (
+    name TEXT NOT NULL,
+    title TEXT NOT NULL,
+    PRIMARY KEY (name, title),
+    FOREIGN KEY (name) REFERENCES Person(name) ON UPDATE CASCADE ON DELETE CASCADE,
+    FOREIGN KEY (title) REFERENCES Movie(title) ON UPDATE CASCADE ON DELETE CASCADE
+);
 
+CREATE TABLE IF NOT EXISTS Scripted (
+    name TEXT NOT NULL,
+    title TEXT NOT NULL,
+    PRIMARY KEY (name, title),
+    FOREIGN KEY (name) REFERENCES Person(name) ON UPDATE CASCADE ON DELETE CASCADE,
+    FOREIGN KEY (title) REFERENCES Movie(title) ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS StarsIn (
+    name    TEXT NOT NULL,
+    title    TEXT NOT NULL,
+    character_name TEXT NOT NULL,
+    PRIMARY KEY (name, title, character_name),
+    FOREIGN KEY (name) REFERENCES Person(name) ON UPDATE CASCADE ON DELETE CASCADE,
+    FOREIGN KEY (title) REFERENCES Movie(title) ON UPDATE CASCADE ON DELETE CASCADE
+);
