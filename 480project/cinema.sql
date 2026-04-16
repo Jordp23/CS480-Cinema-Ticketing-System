@@ -54,25 +54,33 @@ CREATE TABLE IF NOT EXISTS Creditcard (
 );
 
 -- orderid uniquely identifies each ticket sale, and payment_id shows which payment method was used
-CREATE TABLE IF NOT EXISTS Ticketsale (
-    order_id SERIAL PRIMARY KEY,
-    payment_id INT, -- allow for null (anonymous buyer)
-    num_sold INT NOT NULL,
-    FOREIGN KEY (payment_id) REFERENCES Paymentmethod(payment_id) ON UPDATE CASCADE ON DELETE CASCADE
-);
+-- CREATE TABLE IF NOT EXISTS Ticketsale (
+--     order_id SERIAL PRIMARY KEY,
+--     payment_id INT, -- allow for null (anonymous buyer)
+--     num_sold INT NOT NULL,
+--     FOREIGN KEY (payment_id) REFERENCES Paymentmethod(payment_id) ON UPDATE CASCADE ON DELETE CASCADE
+-- );
 
 -- SECTION 1 -> 2 TODO: refer "ticket_sale" to "screening"
 
 -- ********** SECTION 2 **********  
--- SECTION 2 TODO: ensure that there is proper referencing between tables
+-- SECTION 2 TODO: ensure that there is proper referencing between tables DONE
 -- TABLES: screening, theater, movie, language
 
 -- TODO: implement the weak entity "screening"
+
+
 CREATE TABLE IF NOT EXISTS Theater (
     theater_id SERIAL PRIMARY KEY,
     max_seats INT NOT NULL,
     features TEXT
 );
+
+--  weak entity:< so it cant be a stand alone but in order to have meaning, it is tied with the pk's
+-- of the other tables we connect it to based on our model
+-- title from movie and theater_id from theater and screen_id is the partial key
+-- and then obviously any changes/deletions to movie or theater impacts this this screening
+
 
 CREATE TABLE IF NOT EXISTS Movie (
     title TEXT PRIMARY KEY,
@@ -83,8 +91,46 @@ CREATE TABLE IF NOT EXISTS Movie (
 );
 
 CREATE TABLE IF NOT EXISTS Language (
-    language_name TEXT NOT NULL PRIMARY KEY
+    language_name TEXT PRIMARY KEY
 );
+
+CREATE TABLE IF NOT EXISTS Screening (
+    title TEXT NOT NULL,
+    theater_id INT NOT NULL,
+    screen_id INT NOT NULL,
+    screening_date DATE NOT NULL,
+    timeslot TIME NOT NULL,
+    PRIMARY KEY (title, theater_id, screen_id),
+    UNIQUE (theater_id, screening_date, timeslot), -- ensures a theater cannot host more than one screening at the same date/time!
+    FOREIGN KEY (title) REFERENCES Movie(title) ON UPDATE CASCADE ON DELETE CASCADE,
+    FOREIGN KEY (theater_id) REFERENCES Theater(theater_id) ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+-- note: i had to move this from section 1 to 2 bc ticketsale is also connected to the screening schema
+-- and orderid uniquely identifies each ticket sale, and payment_id shows which payment method was used
+CREATE TABLE IF NOT EXISTS Ticketsale (
+    order_id SERIAL PRIMARY KEY,
+    payment_id INT,
+    num_sold INT NOT NULL,
+    title TEXT NOT NULL,
+    theater_id INT NOT NULL,
+    screen_id INT NOT NULL,
+    FOREIGN KEY (payment_id) REFERENCES Paymentmethod(payment_id) ON UPDATE CASCADE ON DELETE CASCADE,
+    FOREIGN KEY (title, theater_id, screen_id) REFERENCES Screening(title, theater_id, screen_id) ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+
+-- this is a middle table bc language available is dependent on the movie,butt it can be stand alone for lookup
+-- hmm idk if i did this right, ill see when i test
+
+CREATE TABLE IF NOT EXISTS MovieLanguage (
+    title TEXT NOT NULL,
+    language_name TEXT NOT NULL,
+    PRIMARY KEY (title, language_name), -- useful now lol
+    FOREIGN KEY (title) REFERENCES Movie(title) ON UPDATE CASCADE ON DELETE CASCADE,
+    FOREIGN KEY (language_name) REFERENCES Language(language_name) ON UPDATE CASCADE ON DELETE CASCADE
+);
+
 
 -- SECTION 2 -> 3 TODO: refer "movie" to "person" 
 -- This is a *MAJOR* TODO, since this will implement the "role" relation for person to table

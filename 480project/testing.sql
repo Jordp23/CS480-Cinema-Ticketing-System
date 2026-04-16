@@ -115,13 +115,130 @@ SELECT '********* BEGIN Section 2 Testing *********';
 -- inserting into table
 INSERT INTO Theater (max_seats, features) VALUES
 (100, '3D'),
-(80, 'Fancy sound');
+(80, 'Fancy sound'),
+(60, 'Standard');
 
 -- view table
 SELECT * FROM Theater;
 
+-- +++++++ MOVIE +++++++
+-- 1. insert into table
+INSERT INTO Movie (title, release_date, runtime, original_language, major_studio) VALUES
+('Interstellar', '2014-11-07', 169, 'English', TRUE),
+('Spirited Away', '2001-07-20', 125, 'Japanese', TRUE),
+('The Wind Rises', '2013-07-20', 126, 'Japanese', TRUE),
+('Parasite', '2019-05-30', 132, 'Korean', FALSE);
+
+-- 2. view table
+SELECT * FROM Movie;
+
+-- 3. this sholdnt work bc its a duplicate title...
+INSERT INTO Movie (title, release_date, runtime, original_language, major_studio) VALUES
+('Interstellar', '2014-11-07', 169, 'English', TRUE);
+
+
+-- +++++++ LANGUAGE +++++++
+-- 1. insert into table
+INSERT INTO Language (language_name) VALUES
+('English'),
+('Japanese'),
+('Korean'),
+('Cantonese'),
+('Tibetan'),
+('Arabic'),
+('Spanish'),
+('Persian'),
+('Turkish'),
+('Romanian'),
+('French');
+
+-- 2. view table
+SELECT * FROM Language;
+
+-- 3. also should fail
+INSERT INTO Language (language_name) VALUES
+('Japanese');
+
+
+-- +++++++ SCREENING +++++++
+-- 1. insert valid screenings
+INSERT INTO Screening (title, theater_id, screen_id, screening_date, timeslot) VALUES
+('The Wind Rises', 3, 1, '2026-04-21', '17:45:00'),
+('Interstellar', 1, 1, '2026-04-20', '19:00:00'),
+('Spirited Away', 2, 1, '2026-04-20', '18:30:00'),
+('Parasite', 1, 2, '2026-04-21', '21:30:00');
+
+-- 2. view table
+SELECT * FROM Screening;
+
+--here im just testing failures based on relations that need to exist together
+--example: cant have the same theater diff movies at the same time and date
+-- cant have a movie that doenst even exist being screened\
+-- and cant have a movie playing at non existent theater
+
+
+-- 3. invalid insert: same theater, same date, same timeslot should fail!!!!! pls fail pls fail pls fail
+INSERT INTO Screening (title, theater_id, screen_id, screening_date, timeslot) VALUES
+('Parasite', 1, 3, '2026-04-20', '19:00:00');
+
+-- 4. bc this movie does not exist in movie table, should fail
+INSERT INTO Screening (title, theater_id, screen_id, screening_date, timeslot) VALUES
+('Fragment of my imagination movie', 2, 2, '2026-04-22', '20:00:00');
+
+-- 5. invalid insert: .....theater does not exist, should fail
+INSERT INTO Screening (title, theater_id, screen_id, screening_date, timeslot) VALUES
+('Interstellar', 99, 1, '2026-04-22', '16:00:00');
+
+-- +++++++ MOVIELANGUAGE +++++++
+-- 1. insert valid movie-language pairs
+INSERT INTO MovieLanguage (title, language_name) VALUES
+('Interstellar', 'English'),
+('Interstellar', 'French'),
+('Spirited Away', 'Japanese'),
+('Spirited Away', 'English'),
+('The Wind Rises', 'Japanese'),
+('The Wind Rises', 'English'),
+('Parasite', 'Korean'),
+('Parasite', 'English');
+
+-- 2. view table
+SELECT * FROM MovieLanguage;
+
+-- 3. invalid insert: duplicate pair should fail
+INSERT INTO MovieLanguage (title, language_name) VALUES
+('Parasite', 'Korean');
+
+-- 4. invalid insert, movie does not exist, should fail.
+INSERT INTO MovieLanguage (title, language_name) VALUES
+('Not A Real Movie', 'English');
+
+-- 5. invalid insert...language does not exist, should fail
+INSERT INTO MovieLanguage (title, language_name) VALUES
+('Interstellar', 'German');
+
+--some general queries 
+
+--movies available in Japanese
+SELECT * FROM MovieLanguage
+WHERE language_name = 'Japanese';
+
+-- screenings on this date
+SELECT * FROM Screening
+WHERE screening_date = '2026-04-20';
+
+--show titles with theater/time info
+SELECT title, theater_id, screening_date, timeslot
+FROM Screening;
+
+DELETE FROM MovieLanguage;
+DELETE FROM Screening;
+DELETE FROM Language;
+DELETE FROM Movie;
+DELETE FROM Theater;
+
 SELECT '********* END Section 2 Testing *********';
 -- ********* END Section 2 Testing *********
+
 
 /*
 ********* BEGIN Section 3 Testing *********
