@@ -110,6 +110,7 @@ it shows u the result of the query ran from the backend as a JSON object
 4. run front end from frontend/
 
 npm install
+npm install react-router-dom
 npm run dev
 
 then open localhost it launches

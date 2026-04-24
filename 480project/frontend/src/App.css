@@ -1,15 +1,297 @@
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
+* {
+  box-sizing: border-box;
 }
 
+html,
+body,
 #root {
+  margin: 0;
   min-height: 100vh;
+  width: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  font-family: "Trebuchet MS", "Avenir Next", Arial, sans-serif;
+  background: linear-gradient(135deg, #f7fcff 0%, #d9efff 55%, #eef8ff 100%);
+  color: #173854;
+}
+
+main {
+  width: 100%;
+  min-height: calc(100vh - 89px);
+  background: linear-gradient(135deg, #f7fcff 0%, #d9efff 55%, #eef8ff 100%);
+}
+
+.home-page {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 56px 32px 56px;
+}
+
+nav {
+  width: 100%;
+  padding: 24px 7vw;
+  background: rgba(255, 255, 255, 0.88);
+  border-bottom: 1px solid #bddcf3;
   display: flex;
-  justify-content: center;
+  justify-content: space-between;
   align-items: center;
 }
 
-div {
+nav h2 {
+  margin: 0;
+  color: #17699f;
+  font-size: 30px;
+  font-weight: 800;
+}
+
+nav div {
+  display: flex;
+  gap: 34px;
+  align-items: center;
+}
+
+nav a {
+  color: #265b80;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 17px;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+nav a:hover {
+  color: #0e8bd3;
+  transform: translateY(-2px);
+}
+
+/* .home-page {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 56px 32px 72px;
+} */
+
+.hero {
+  width: 100%;
+  text-align: center;
+  padding: 88px 40px;
+  border-radius: 32px;
+  background: linear-gradient(135deg, #ffffff 0%, #e2f4ff 100%);
+  border: 1px solid #add5ef;
+  box-shadow: 0 18px 45px rgba(54, 118, 160, 0.12);
+}
+
+.eyebrow {
+  color: #1688d2;
+  font-weight: 800;
+  letter-spacing: 2.4px;
+  text-transform: uppercase;
+  margin: 0 0 14px;
+  font-size: 13px;
+}
+
+.hero h1 {
+  font-size: clamp(44px, 6vw, 68px);
+  margin: 0 0 16px;
+  color: #14334c;
+  /* font-weight: 650; */
+  letter-spacing: -1px;
+  line-height: 1.05;
+}
+
+.hero-text {
+  max-width: 760px;
+  margin: 0 auto;
+  color: #3e6784;
+  font-size: 22px;
+  line-height: 1.45;
+}
+
+.home-actions {
+  margin-top: 36px;
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+}
+
+.home-actions a {
+  color: white;
+  background: #258ccc;
+  padding: 15px 24px;
+  border-radius: 14px;
+  text-decoration: none;
+  font-weight: 800;
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.home-actions a:hover {
+  background: #1678b6;
+  transform: translateY(-3px);
+}
+
+.home-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 52px;
+}
+
+.home-card {
+  min-width: 0;
+  min-height: 190px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid #bddcf3;
+  border-radius: 24px;
+  padding: 44px 30px;
+  box-shadow: 0 12px 30px rgba(54, 118, 160, 0.08);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.home-card h3 {
+  margin: 0 0 16px;
+  color: #1978b7;
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.home-card p {
+  margin: 0;
+  color: #3e6784;
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+@media (max-width: 1050px) {
+  .home-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  nav {
+    flex-direction: column;
+    gap: 18px;
+    padding: 22px 20px;
+  }
+
+  nav div {
+    gap: 18px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+
+  .hero {
+    padding: 64px 22px;
+  }
+
+  .home-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* FROG */
+
+.hero {
+  position: relative;
+  overflow: hidden;
+}
+
+.floating-frog {
+  position: absolute;
+  width: 140px;
+  top: 30px;
+  right: 40px;
+  opacity: 0.60;
+  border-radius: 18px;
+  animation: floatFrog 6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes floatFrog {
+  0%, 100% {
+    transform: translateY(0) rotate(6deg);
+  }
+
+  50% {
+    transform: translateY(-18px) rotate(10deg);
+  }
+}
+/* studio ghibli */
+.floating-windrises {
+  position: absolute;
+  width: 140px;
+  top: 30px;
+  left: 40px;
+  opacity: 0.60;
+  border-radius: 18px;
+  animation: floatWindrises 6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes floatWindrises {
+  0%, 100% {
+    transform: translateY(0) rotate(-6deg);
+  }
+
+  50% {
+    transform: translateY(-18px) rotate(-2deg);
+  }
+}
+
+/* movie pge stuff */
+
+.movies-page {
+  min-height: calc(100vh - 89px);
+  padding: 56px 32px;
+  background: white;
+  color: black;
   text-align: center;
 }
+
+.movies-page h1,
+.movies-page p {
+  color: black;
+}
+
+/* the other pages..same thing lol */
+
+.screenings-page {
+  min-height: calc(100vh - 89px);
+  padding: 56px 32px;
+  background: white;
+  color: black;
+  text-align: center;
+}
+
+.screenings-page h1 {
+  color: black;
+}
+
+.theatre-page {
+  min-height: calc(100vh - 89px);
+  padding: 56px 32px;
+  background: white;
+  color: black;
+  text-align: center;
+}
+
+.theatre-page h1 {
+  color: black;
+}
+
+.ticket-page {
+  min-height: calc(100vh - 89px);
+  padding: 56px 32px;
+  background: white;
+  color: black;
+  text-align: center;
+}
+
+.ticket-page h1 {
+  color: black;
+}
+
