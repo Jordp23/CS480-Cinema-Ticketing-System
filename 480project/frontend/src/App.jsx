@@ -13,6 +13,7 @@ import Movies from "./pages/Movies";
 import Screenings from "./pages/Screenings";
 import Theaters from "./pages/Theaters";
 import Tickets from "./pages/Tickets";
+import Login from "./pages/Login";
 
 function App() {
   return (
@@ -26,6 +27,8 @@ function App() {
           <Route path="/screenings" element={<Screenings />} />
           <Route path="/theaters" element={<Theaters />} />
           <Route path="/tickets" element={<Tickets />} />
+          <Route path="/login" element={<Login />} />
+          
         </Routes>
       </main>
     </BrowserRouter>

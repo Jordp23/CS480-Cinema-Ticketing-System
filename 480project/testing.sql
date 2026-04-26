@@ -366,8 +366,15 @@ DELETE FROM StarsIn;
 -- ********* END Section 3 Testing *********
 SELECT '********* END Section 3 Testing *********';
 
+-- this is for front end testing stuff lol
 
-
+INSERT INTO Administrator (email_address) VALUES
+('mrboss@smilingfriends.com'),
+('princessbubblegum@adventuretime.com'),
+('finn@adventuretime.com'),
+('jake@adventuretime.com'),
+('gumball@elmorejuniorhigh.com'),
+('darwin@elmorejuniorhigh.com');
 
 
 
