@@ -14,7 +14,8 @@ NOTE: TODOs are not exhaustive!!!
 -- ********** SECTION 0 **********  
 -- TABLE: administrator
 CREATE TABLE IF NOT EXISTS Administrator (
-    email_address TEXT PRIMARY KEY
+    email_address TEXT PRIMARY KEY,
+    password TEXT NOT NULL
 );
 
 -- ********** SECTION 1 ********** - DONE
@@ -25,18 +26,19 @@ CREATE TABLE IF NOT EXISTS Client (
     email_address TEXT PRIMARY KEY,
     name TEXT NOT NULL,
     address TEXT NOT NULL,
+    password TEXT NOT NULL,
     movie_interests TEXT,
     rewards_program BOOLEAN DEFAULT FALSE
 );
 
 -- email address isnt unique as they can have many payment methods
 CREATE TABLE IF NOT EXISTS Paymentmethod (
-    payment_id SERIAL NOT NULL PRIMARY KEY, 
+    payment_id SERIAL PRIMARY KEY, 
     email_address TEXT NOT NULL,
-    
-    -- references to client
-    FOREIGN KEY (email_address) REFERENCES Client(email_address) ON UPDATE CASCADE ON DELETE CASCADE
+    FOREIGN KEY (email_address)
+    REFERENCES Client(email_address) ON UPDATE CASCADE ON DELETE CASCADE
 );
+
 -- TODO: implement inheritance for debit & credit cards - DONE
 
 -- linked Paymentmethod payment_id to Debitcard payment_id, if the Paymentmethod is updated/deleted, we also alter that row for any of these 2 schemas
@@ -45,7 +47,6 @@ CREATE TABLE IF NOT EXISTS Paymentmethod (
 CREATE TABLE IF NOT EXISTS Debitcard (
     payment_id INT PRIMARY KEY,
     card_number TEXT NOT NULL UNIQUE,
-
     -- reference to pm
     FOREIGN KEY (payment_id) REFERENCES Paymentmethod(payment_id) ON UPDATE CASCADE ON DELETE CASCADE
 );
@@ -54,7 +55,6 @@ CREATE TABLE IF NOT EXISTS Creditcard (
     payment_id INT PRIMARY KEY,
     card_number TEXT NOT NULL UNIQUE,
     billing_address TEXT NOT NULL,
-    
     -- reference to pm
     FOREIGN KEY (payment_id) REFERENCES Paymentmethod(payment_id) ON UPDATE CASCADE ON DELETE CASCADE
 );
@@ -75,7 +75,6 @@ CREATE TABLE IF NOT EXISTS Creditcard (
 -- TABLES: screening, theater, movie, language
 
 -- TODO: implement the weak entity "screening"
-
 
 CREATE TABLE IF NOT EXISTS Theater (
     theater_id SERIAL PRIMARY KEY,

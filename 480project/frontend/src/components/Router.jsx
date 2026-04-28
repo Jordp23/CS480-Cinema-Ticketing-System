@@ -17,6 +17,7 @@ function Router() {
         {/* this one looks more complicated but thats bc we're rerrouting to the home page and setting a new button there */}
           {loggedInName ? (
             <>
+            <Link to="/account">Account</Link>
                 <span className="logged-in-text">
                 Logged in as {loggedInName}
                 </span>

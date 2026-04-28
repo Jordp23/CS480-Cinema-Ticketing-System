@@ -476,3 +476,16 @@ nav a:hover {
 .logout-btn:hover {
   color: #0e8bd3;
 }
+
+/* this is for the seelct box for when clients are adding payment methods n stuff */
+.form-card select {
+  width: 100%;
+  padding: 16px 18px;
+  border: 1px solid #bddcf3;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.96);
+  color: #173854;
+  font-size: 17px;
+  font-family: inherit;
+  outline: none;
+}

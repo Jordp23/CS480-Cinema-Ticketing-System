@@ -8,9 +8,8 @@ TABLES: client, payment_method, ticket_sale
 
 -- +++++++ ADMIN +++++++
 -- 1. insert into tables
-INSERT INTO Administrator (email_address) VALUES
-('mrboss@boss.com')
-;
+INSERT INTO Administrator (email_address, password) VALUES
+('mrboss@boss.com', 'boss123');
 -- 2. view table
 SELECT * FROM Administrator;
 
@@ -18,17 +17,15 @@ SELECT * FROM Administrator;
 -- 1. insert into tables
 -- defined rewards programs 
 SELECT '********* BEGIN Section 1 Testing *********';
-INSERT INTO Client (email_address, name, address, movie_interests, rewards_program) VALUES
-('jpine25@uic.edu', 'Jordy', '1234 Street, City', 'Animation', FALSE),
-('mrfrog@email.com', 'Mr. Frog', 'Frog Street, City', 'Comedy', TRUE),
-('alpha_charles@email.com', 'Charlie', 'Smiling Friends HQ', 'Comedy', TRUE)
-;
+INSERT INTO Client (email_address, name, address, password, movie_interests, rewards_program) VALUES
+('jpine25@uic.edu', 'Jordy', '1234 Street, City', 'jordy123', 'Animation', FALSE),
+('mrfrog@email.com', 'Mr. Frog', 'Frog Street, City', 'frog123', 'Comedy', TRUE),
+('alpha_charles@email.com', 'Charlie', 'Smiling Friends HQ', 'charlie123', 'Comedy', TRUE);
 
 -- undefined rewards programs 
-INSERT INTO Client (email_address, name, address, movie_interests) VALUES
-('glepiscool@email.com', 'Glep', 'Smiling Friends HQ', 'Comedy'),
-('i_love_kids@email.com', 'Pim', 'Smiling Friends HQ', 'Comedy')
-;
+INSERT INTO Client (email_address, name, address, password, movie_interests) VALUES
+('glepiscool@email.com', 'Glep', 'Smiling Friends HQ', 'glep123', 'Comedy'),
+('i_love_kids@email.com', 'Pim', 'Smiling Friends HQ', 'pim123', 'Comedy');
 -- 2. view table
 SELECT * FROM Client;
 
@@ -38,18 +35,33 @@ SELECT * FROM Client WHERE address = 'Smiling Friends HQ';
 -- +++++++ PAYMENT METHOD +++++++
 -- 1. insert into table
 -- pm for valid clients
-INSERT INTO Paymentmethod (payment_id, email_address) VALUES 
-(0, 'jpine25@uic.edu'),
-(1, 'alpha_charles@email.com'),
-(2, 'glepiscool@email.com')
-;
+INSERT INTO Paymentmethod (email_address) VALUES
+('jpine25@uic.edu'),
+('alpha_charles@email.com'),
+('glepiscool@email.com');
+
+SELECT * FROM Paymentmethod;
 
 -- pm for invalid client (every payment method must have relation to client)
-INSERT INTO Paymentmethod (email_address) VALUES
-('user@company.com'); -- this SHOULD trigger an error!
+-- INSERT INTO Paymentmethod (email_address) VALUES
+-- ('user@company.com'); -- this SHOULD trigger an error! actually it shouldnt lol we misread the description (cries)
+
+INSERT INTO Debitcard (payment_id, card_number)
+VALUES ((SELECT payment_id FROM Paymentmethod WHERE email_address = 'jpine25@uic.edu' LIMIT 1),
+    '1111 2222 3333 4444');
+
+INSERT INTO Creditcard (payment_id, card_number, billing_address)
+VALUES ((SELECT payment_id FROM Paymentmethod WHERE email_address = 'alpha_charles@email.com' LIMIT 1),
+    '5555 6666 7777 8888','Smiling Friends HQ');
+
+INSERT INTO Debitcard (payment_id, card_number)
+VALUES ((SELECT payment_id FROM Paymentmethod WHERE email_address = 'glepiscool@email.com' LIMIT 1),
+    '9999 0000 1111 2222');
 
 -- 2. view the table
 SELECT * FROM Paymentmethod;
+SELECT * FROM Debitcard;
+SELECT * FROM Creditcard;
 
 -- + DEBIT CARD +
 -- 1. insert table
@@ -368,13 +380,12 @@ SELECT '********* END Section 3 Testing *********';
 
 -- this is for front end testing stuff lol
 
-INSERT INTO Administrator (email_address) VALUES
-('mrboss@smilingfriends.com'),
-('princessbubblegum@adventuretime.com'),
-('finn@adventuretime.com'),
-('jake@adventuretime.com'),
-('gumball@elmorejuniorhigh.com'),
-('darwin@elmorejuniorhigh.com');
-
+INSERT INTO Administrator (email_address, password) VALUES
+('mrboss@smilingfriends.com', 'boss123'),
+('princessbubblegum@adventuretime.com', 'candy123'),
+('finn@adventuretime.com', 'finn123'),
+('jake@adventuretime.com', 'jake123'),
+('gumball@elmorejuniorhigh.com', 'gumball123'),
+('darwin@elmorejuniorhigh.com', 'darwin123');
 
 

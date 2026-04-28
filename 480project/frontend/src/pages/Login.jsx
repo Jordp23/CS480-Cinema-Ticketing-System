@@ -1,19 +1,26 @@
 import { useState } from "react";
-import { createClient } from "../api";
+import { createClient, loginClient, loginAdmin } from "../api";
 
 function Login() {
   const [showNewProfile, setShowNewProfile] = useState(false);
+
   const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+
   const [adminEmail, setAdminEmail] = useState("");
+  const [adminPassword, setAdminPassword] = useState("");
 
   //registering new client - this r just empty states
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
+  const [password, setPassword] = useState("");
   const [interests, setInterests] = useState("");
   const [rewards, setRewards] = useState(false);
 
-  const [message, setMessage] = useState("");
+  const [clientMessage, setClientMessage] = useState("");
+  const [adminMessage, setAdminMessage] = useState("");
+  const [registerMessage, setRegisterMessage] = useState("");
 
   return (
     <div className="page">
@@ -24,10 +31,10 @@ function Login() {
 
       {!showNewProfile ? (
         <section className="login-grid">
-          
           <form className="form-card" onSubmit={handleLogin}>
             <h2>Client Sign In</h2>
-            <p className="form-note">Enter your email to find your profile.</p>
+            {clientMessage && <p className="form-message">{clientMessage}</p>}
+            <p className="form-note">Enter your email and password.</p>
 
             <label>Email</label>
             <input
@@ -38,9 +45,16 @@ function Login() {
               required
             />
 
-            <button type="submit">Continue</button>
+            <label>Password</label>
+            <input
+              type="password"
+              placeholder="Enter password"
+              value={loginPassword}
+              onChange={(e) => setLoginPassword(e.target.value)}
+              required
+            />
 
-            {message && <p className="form-message">{message}</p>}
+            <button type="submit">Continue</button>
 
             <p className="switch-text">
               New here?{" "}
@@ -48,7 +62,9 @@ function Login() {
                 type="button"
                 className="text-button"
                 onClick={() => {
-                  setMessage("");
+                  setClientMessage("");
+                  setAdminMessage("");
+                  setRegisterMessage("");
                   setShowNewProfile(true);
                 }}
               >
@@ -57,25 +73,34 @@ function Login() {
             </p>
           </form>
 
-          <div className="form-card admin-card">
+          <form className="form-card admin-card" onSubmit={handleAdminLogin}>
             <h2>Admin Sign In</h2>
+            {adminMessage && <p className="form-message">{adminMessage}</p>}
             <p className="form-note">For BlueMuse staff access.</p>
 
             <label>Admin Email</label>
             <input
-            type="email"
-            placeholder="admin@bluemuse.com"
-            value={adminEmail}
-            onChange={(e) => setAdminEmail(e.target.value)}
-            required
+              type="email"
+              placeholder="admin@bluemuse.com"
+              value={adminEmail}
+              onChange={(e) => setAdminEmail(e.target.value)}
+              required
             />
-            <button type="button" onClick={handleAdminLogin}>Continue as Admin</button>
-          </div>
-        </section>
 
+            <label>Password</label>
+            <input
+              type="password"
+              placeholder="Enter password"
+              value={adminPassword}
+              onChange={(e) => setAdminPassword(e.target.value)}
+              required
+            />
+
+            <button type="submit">Continue as Admin</button>
+          </form>
+        </section>
       ) : (
         <section className="single-form-wrap">
-          
           <form className="form-card" onSubmit={handleCreateProfile}>
             <h2>Create Your Profile</h2>
             <p className="form-note">Tell us a little about you.</p>
@@ -104,6 +129,14 @@ function Login() {
               onChange={(e) => setAddress(e.target.value)}
             />
 
+            <label>Password</label>
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+
             <label>What kind of movies do you like?</label>
             <textarea
               value={interests}
@@ -121,7 +154,7 @@ function Login() {
 
             <button type="submit">Create Profile</button>
 
-            {message && <p className="form-message">{message}</p>}
+            {registerMessage && <p className="form-message">{registerMessage}</p>}
 
             <p className="switch-text">
               Already have a profile?{" "}
@@ -129,7 +162,9 @@ function Login() {
                 type="button"
                 className="text-button"
                 onClick={() => {
-                  setMessage("");
+                  setClientMessage("");
+                  setAdminMessage("");
+                  setRegisterMessage("");
                   setShowNewProfile(false);
                 }}
               >
@@ -142,11 +177,10 @@ function Login() {
     </div>
   );
 
-//this is to create the user profile- it sends the form data to createClient() in api.js
-//api.js sends a POST request to the Flask /clients route in application.py
-//application.py reads the JSON, then runs the SQL INSERT into the Client table
-//so login -> api.js -> application 
-
+  //this is to create the user profile- it sends the form data to createClient() in api.js
+  //api.js sends a POST request to the Flask /clients route in application.py
+  //application.py reads the JSON, then runs the SQL INSERT into the Client table
+  //so login -> api.js -> application
   function handleCreateProfile(e) {
     e.preventDefault();
 
@@ -154,53 +188,65 @@ function Login() {
       email,
       name,
       address,
+      password,
       interests,
       rewards,
     })
       .then((data) => {
         if (data.error) {
-          setMessage(data.error);
+          setRegisterMessage(data.error);
         } else {
           localStorage.setItem("loggedInName", name);
           localStorage.setItem("loggedInEmail", email);
+          localStorage.setItem("loggedInRole", "client");
           window.location.href = "/";
         }
       })
-      .catch(() => setMessage("Something went wrong."));
+      .catch(() => setRegisterMessage("Something went wrong."));
   }
 
-  //this is for loigging in as an existing user, no need for request just send this to sql for executtion
+  //this is for logging in as an existing user
   function handleLogin(e) {
     e.preventDefault();
 
-    fetch(`${import.meta.env.VITE_API_URL}/clients/${loginEmail}`)
-      .then((res) => res.json())
+    loginClient({
+      email: loginEmail,
+      password: loginPassword,
+    })
       .then((data) => {
         if (data.error) {
-          setMessage("No account found.");
+          setClientMessage(data.error);
+          setAdminMessage("");
         } else {
           localStorage.setItem("loggedInName", data.name);
           localStorage.setItem("loggedInEmail", data.email);
+          localStorage.setItem("loggedInRole", data.role);
           window.location.href = "/";
         }
       })
-      .catch(() => setMessage("Login failed."));
+      .catch(() => setClientMessage("Login failed."));
   }
 
-  //same thing as above
-  function handleAdminLogin() {
-    fetch(`${import.meta.env.VITE_API_URL}/admin/${adminEmail}`)
-      .then((res) => res.json())
+  //same thing as above but for admin
+  function handleAdminLogin(e) {
+    e.preventDefault();
+
+    loginAdmin({
+      email: adminEmail,
+      password: adminPassword,
+    })
       .then((data) => {
         if (data.error) {
-          setMessage("Admin not found.");
+          setAdminMessage(data.error);
+          setClientMessage("");
         } else {
-          localStorage.setItem("loggedInName", "Admin");
-          localStorage.setItem("loggedInEmail", adminEmail);
+          localStorage.setItem("loggedInName", data.name);
+          localStorage.setItem("loggedInEmail", data.email);
+          localStorage.setItem("loggedInRole", data.role);
           window.location.href = "/";
         }
       })
-      .catch(() => setMessage("Admin login failed."));
+      .catch(() => setAdminMessage("Admin login failed."));
   }
 }
 
