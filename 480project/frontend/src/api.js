@@ -86,3 +86,62 @@ export async function getClientPayments(email) {
   
     return response.json();
   }
+
+// gets Theaters 
+export async function getTheaters() {
+  const response = await fetch(`${API_URL}/theaters`);
+  return response.json();
+}
+ 
+// gets Screenings
+export async function getScreenings() {
+  const response = await fetch(`${API_URL}/screenings`);
+  return response.json();
+}
+ 
+// searchparams: { title, date, time_after }
+export async function searchScreenings(searchparams = {}) {
+  const params = new URLSearchParams();
+  if (searchparams.title)      params.append("title",      searchparams.title);
+  if (searchparams.date)       params.append("date",       searchparams.date);
+  if (searchparams.time_after) params.append("time_after", searchparams.time_after);
+ 
+  const response = await fetch(`${API_URL}/screenings/search?${params.toString()}`);
+  return response.json();
+}
+ 
+ 
+// Ticket booking
+// ticketinfo: { title, theater_id, screen_id, num_tickets, payment_id?, email_address? }
+export async function buyTickets(ticketinfo) {
+  const response = await fetch(`${API_URL}/tickets`, {
+    method:  "POST",
+    headers: { "Content-Type": "application/json" },
+    body:    JSON.stringify(ticketinfo),
+  });
+  return response.json();
+}
+ 
+ 
+// Admin stuff
+
+// screeninginfo: { title, theater_id, screening_date, timeslot }
+export async function createScreening(screeninginfo) {
+  const response = await fetch(`${API_URL}/admin/screenings`, {
+    method:  "POST",
+    headers: { "Content-Type": "application/json" },
+    body:    JSON.stringify(screeninginfo),
+  });
+  return response.json();
+}
+
+export async function getScreeningsCapacity() {
+  const response = await fetch(`${API_URL}/admin/screenings/capacity`);
+  return response.json();
+}
+
+export async function getAnalytics() {
+  const response = await fetch(`${API_URL}/admin/analytics`);
+  return response.json();
+}
+

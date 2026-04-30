@@ -59,15 +59,6 @@ CREATE TABLE IF NOT EXISTS Creditcard (
     FOREIGN KEY (payment_id) REFERENCES Paymentmethod(payment_id) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
--- orderid uniquely identifies each ticket sale, and payment_id shows which payment method was used
--- CREATE TABLE IF NOT EXISTS Ticketsale (
---     order_id SERIAL PRIMARY KEY,
---     payment_id INT, -- allow for null (anonymous buyer)
---     num_sold INT NOT NULL,
-    
---     FOREIGN KEY (payment_id) REFERENCES Paymentmethod(payment_id) ON UPDATE CASCADE ON DELETE CASCADE
--- );
-
 -- SECTION 1 -> 2 TODO: refer "ticket_sale" to "screening"
 
 -- ********** SECTION 2 **********  
@@ -113,26 +104,36 @@ CREATE TABLE IF NOT EXISTS Screening (
 );
 
 -- note: i had to move this from section 1 to 2 bc ticketsale is also connected to the screening schema
--- and orderid uniquely identifies each ticket sale, and payment_id shows which payment method was used
+-- order_id uniquely identifies each ticket sale
+-- payment_id shows which payment method was used (NULL = anonymous buyer)
+-- email_address links to the registered client who bought (NULL = anonymous buyer)
+-- price_per_ticket is locked in at time of purchase since price changes based on movie age
+-- sale_timestamp records when the purchase happened
 CREATE TABLE IF NOT EXISTS Ticketsale (
     order_id SERIAL PRIMARY KEY,
-    payment_id INT,
+    payment_id INT,                         -- NULL for anonymous purchases
+    email_address TEXT,                     -- NULL for anonymous purchases
     num_sold INT NOT NULL,
+    price_per_ticket DECIMAL(10, 2),        -- locked in at purchase time
+    sale_timestamp TIMESTAMP DEFAULT NOW(), -- auto-set when row is inserted
     title TEXT NOT NULL,
     theater_id INT NOT NULL,
     screen_id INT NOT NULL,
-    FOREIGN KEY (payment_id) REFERENCES Paymentmethod(payment_id) ON UPDATE CASCADE ON DELETE CASCADE,
+    FOREIGN KEY (payment_id) REFERENCES Paymentmethod(payment_id) ON UPDATE CASCADE ON DELETE SET NULL,
+    FOREIGN KEY (email_address) REFERENCES Client(email_address) ON UPDATE CASCADE ON DELETE SET NULL,
     FOREIGN KEY (title, theater_id, screen_id) REFERENCES Screening(title, theater_id, screen_id) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
+-- indexes to speed up common lookups
+CREATE INDEX IF NOT EXISTS idx_ticketsale_email     ON Ticketsale(email_address);
+CREATE INDEX IF NOT EXISTS idx_ticketsale_timestamp ON Ticketsale(sale_timestamp);
 
--- this is a middle table bc language available is dependent on the movie,butt it can be stand alone for lookup
--- hmm idk if i did this right, ill see when i test
 
+-- this is a middle table bc language available is dependent on the movie, but it can be stand alone for lookup
 CREATE TABLE IF NOT EXISTS MovieLanguage (
     title TEXT NOT NULL,
     language_name TEXT NOT NULL,
-    PRIMARY KEY (title, language_name), -- useful now lol
+    PRIMARY KEY (title, language_name),
     FOREIGN KEY (title) REFERENCES Movie(title) ON UPDATE CASCADE ON DELETE CASCADE,
     FOREIGN KEY (language_name) REFERENCES Language(language_name) ON UPDATE CASCADE ON DELETE CASCADE
 );
@@ -196,8 +197,8 @@ CREATE TABLE IF NOT EXISTS Scripted (
 );
 
 CREATE TABLE IF NOT EXISTS StarsIn (
-    name    TEXT NOT NULL,
-    title    TEXT NOT NULL,
+    name TEXT NOT NULL,
+    title TEXT NOT NULL,
     character_name TEXT NOT NULL,
     PRIMARY KEY (name, title, character_name),
 

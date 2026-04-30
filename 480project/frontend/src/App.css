@@ -23,16 +23,11 @@ main {
   background: linear-gradient(135deg, #f7fcff 0%, #d9efff 55%, #eef8ff 100%);
 }
 
-.home-page {
-  width: 100%;
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 56px 32px 56px;
-}
+/* ── Nav ── */
 
 nav {
   width: 100%;
-  padding: 24px 7vw;
+  padding: 20px 7vw;
   background: rgba(255, 255, 255, 0.88);
   border-bottom: 1px solid #bddcf3;
   display: flex;
@@ -43,35 +38,83 @@ nav {
 nav h2 {
   margin: 0;
   color: #17699f;
-  font-size: 30px;
+  font-size: 26px;
   font-weight: 800;
 }
 
 nav div {
   display: flex;
-  gap: 34px;
+  gap: 28px;
   align-items: center;
 }
 
-nav a {
+/* nav links managed by NavLink component via these classes */
+.nav-link {
   color: #265b80;
   text-decoration: none;
   font-weight: 700;
-  font-size: 17px;
+  font-size: 15px;
+  padding-bottom: 2px;
+  border-bottom: 2px solid transparent;
   transition: color 0.2s ease, transform 0.2s ease;
 }
 
-nav a:hover {
+.nav-link:hover {
   color: #0e8bd3;
   transform: translateY(-2px);
 }
 
-/* .home-page {
+.nav-link--active {
+  color: #0e8bd3;
+  font-weight: 800;
+  border-bottom: 2px solid #258ccc;
+}
+
+/* name badge shown when logged in */
+.nav-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.nav-badge--admin {
+  background: #14334c;
+  border: 1px solid #265b80;
+  color: #fff;
+}
+
+.nav-badge--client {
+  background: #e2f4ff;
+  border: 1px solid #add5ef;
+  color: #265b80;
+}
+
+.logout-btn {
+  background: none;
+  border: none;
+  color: #265b80;
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 15px;
+  font-family: inherit;
+}
+
+.logout-btn:hover {
+  color: #0e8bd3;
+}
+
+/* ── Hero (home page only) ── */
+
+.home-page {
   width: 100%;
   max-width: 1280px;
   margin: 0 auto;
-  padding: 56px 32px 72px;
-} */
+  padding: 56px 32px;
+}
 
 .hero {
   width: 100%;
@@ -81,6 +124,8 @@ nav a:hover {
   background: linear-gradient(135deg, #ffffff 0%, #e2f4ff 100%);
   border: 1px solid #add5ef;
   box-shadow: 0 18px 45px rgba(54, 118, 160, 0.12);
+  position: relative;
+  overflow: hidden;
 }
 
 .eyebrow {
@@ -88,15 +133,14 @@ nav a:hover {
   font-weight: 800;
   letter-spacing: 2.4px;
   text-transform: uppercase;
-  margin: 0 0 14px;
-  font-size: 13px;
+  margin: 0 0 6px;
+  font-size: 12px;
 }
 
 .hero h1 {
   font-size: clamp(44px, 6vw, 68px);
   margin: 0 0 16px;
   color: #14334c;
-  /* font-weight: 650; */
   letter-spacing: -1px;
   line-height: 1.05;
 }
@@ -105,7 +149,7 @@ nav a:hover {
   max-width: 760px;
   margin: 0 auto;
   color: #3e6784;
-  font-size: 22px;
+  font-size: 20px;
   line-height: 1.45;
 }
 
@@ -119,7 +163,7 @@ nav a:hover {
 .home-actions a {
   color: white;
   background: #258ccc;
-  padding: 15px 24px;
+  padding: 13px 22px;
   border-radius: 14px;
   text-decoration: none;
   font-weight: 800;
@@ -134,199 +178,916 @@ nav a:hover {
 .home-cards {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 28px;
-  margin-top: 52px;
+  gap: 24px;
+  margin-top: 44px;
 }
 
 .home-card {
   min-width: 0;
-  min-height: 190px;
+  min-height: 170px;
   background: rgba(255, 255, 255, 0.9);
   border: 1px solid #bddcf3;
   border-radius: 24px;
-  padding: 44px 30px;
+  padding: 32px 26px;
   box-shadow: 0 12px 30px rgba(54, 118, 160, 0.08);
   display: flex;
   flex-direction: column;
   justify-content: center;
 }
+
 .home-card h3 {
-  margin: 0 0 16px;
+  margin: 0 0 12px;
   color: #1978b7;
-  font-size: 25px;
+  font-size: 21px;
   font-weight: 800;
 }
 
 .home-card p {
   margin: 0;
   color: #3e6784;
-  font-size: 17px;
+  font-size: 15px;
   line-height: 1.55;
 }
 
-@media (max-width: 1050px) {
-  .home-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
+/* ── Inner page wrappers ── */
 
-@media (max-width: 720px) {
-  nav {
-    flex-direction: column;
-    gap: 18px;
-    padding: 22px 20px;
-  }
-
-  nav div {
-    gap: 18px;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-
-
-  .hero {
-    padding: 64px 22px;
-  }
-
-  .home-cards {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* FROG */
-
-.hero {
-  position: relative;
-  overflow: hidden;
-}
-
-.floating-frog {
-  position: absolute;
-  width: 140px;
-  top: 30px;
-  right: 40px;
-  opacity: 0.60;
-  border-radius: 18px;
-  animation: floatFrog 6s ease-in-out infinite;
-  pointer-events: none;
-}
-
-@keyframes floatFrog {
-  0%, 100% {
-    transform: translateY(0) rotate(6deg);
-  }
-
-  50% {
-    transform: translateY(-18px) rotate(10deg);
-  }
-}
-/* studio ghibli */
-.floating-windrises {
-  position: absolute;
-  width: 140px;
-  top: 30px;
-  left: 40px;
-  opacity: 0.60;
-  border-radius: 18px;
-  animation: floatWindrises 6s ease-in-out infinite;
-  pointer-events: none;
-}
-
-@keyframes floatWindrises {
-  0%, 100% {
-    transform: translateY(0) rotate(-6deg);
-  }
-
-  50% {
-    transform: translateY(-18px) rotate(-2deg);
-  }
-}
-
-/* movie pge stuff */
-
-.movies-page {
-  min-height: calc(100vh - 89px);
-  padding: 56px 32px;
-  background: white;
-  color: black;
-  text-align: center;
-}
-
-.movies-page h1,
-.movies-page p {
-  color: black;
-}
-
-/* the other pages..same thing lol */
-
-.screenings-page {
-  min-height: calc(100vh - 89px);
-  padding: 56px 32px;
-  background: white;
-  color: black;
-  text-align: center;
-}
-
-.screenings-page h1 {
-  color: black;
-}
-
-.theatre-page {
-  min-height: calc(100vh - 89px);
-  padding: 56px 32px;
-  background: white;
-  color: black;
-  text-align: center;
-}
-
-.theatre-page h1 {
-  color: black;
-}
-
+.movies-page,
+.screenings-page,
+.theatre-page,
 .ticket-page {
   min-height: calc(100vh - 89px);
-  padding: 56px 32px;
+  padding: 40px 32px;
   background: white;
   color: black;
   text-align: center;
 }
 
-.ticket-page h1 {
-  color: black;
-}
-
-
-/* login css stuff for client / create new prof*/
+/* ── Generic page layout ── */
 
 .page {
   width: 100%;
   max-width: 1250px;
   margin: 0 auto;
-  padding: 70px 32px 64px;
+  padding: 36px 32px 48px;
 }
 
 .page-header {
   text-align: center;
-  margin-bottom: 42px;
+  margin-bottom: 32px;
 }
 
 .page-header h1 {
-  font-size: clamp(42px, 5vw, 58px);
-  margin: 0 0 10px;
+  font-size: clamp(26px, 3vw, 36px);
+  margin: 0 0 8px;
   color: #14334c;
-  font-weight: 500;
+  font-weight: 800;
+  letter-spacing: -0.5px;
 }
 
 .page-header p {
   margin: 0;
   color: #3e6784;
-  font-size: 21px;
+  font-size: 15px;
 }
+
+/* ── Shared panel card (white-blue gradient box used across many pages) ── */
+
+.panel {
+  background: linear-gradient(135deg, #ffffff 0%, #e2f4ff 100%);
+  border: 1px solid #add5ef;
+  border-radius: 24px;
+  padding: 28px 32px;
+  box-shadow: 0 12px 30px rgba(54, 118, 160, 0.08);
+}
+
+.panel h3 {
+  color: #14334c;
+  font-weight: 800;
+  font-size: 1.05rem;
+  margin: 0 0 20px;
+}
+
+/* ── Shared buttons ── */
+
+/* solid blue button — used outside of .form-card contexts */
+.btn-primary {
+  background: #258ccc;
+  color: #fff;
+  border: none;
+  padding: 13px 24px;
+  border-radius: 14px;
+  font-weight: 800;
+  font-size: 15px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.18s, transform 0.18s;
+}
+
+.btn-primary:hover {
+  background: #1678b6;
+  transform: translateY(-2px);
+}
+
+.btn-primary:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* outline button — secondary actions like Reset, Refresh */
+.btn-outline {
+  background: transparent;
+  color: #3e6784;
+  border: 1px solid #bddcf3;
+  padding: 13px 18px;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.18s, color 0.18s;
+}
+
+.btn-outline:hover {
+  border-color: #258ccc;
+  color: #258ccc;
+}
+
+/* ── Shared feedback messages ── */
+
+.alert-error {
+  background: #fff0f0;
+  border: 1px solid #f5c6c6;
+  border-radius: 14px;
+  padding: 14px 18px;
+  color: #c0392b;
+  font-size: 0.9rem;
+}
+
+.alert-success {
+  background: #f0fff4;
+  border: 1px solid #a8e6c1;
+  border-radius: 14px;
+  padding: 14px 18px;
+  color: #27ae60;
+  font-size: 0.9rem;
+}
+
+/* ── Access denied screen (admin-only pages) ── */
+
+.access-denied {
+  text-align: center;
+  padding: 80px 32px;
+}
+
+.access-denied .icon {
+  font-size: 2.5rem;
+  margin-bottom: 16px;
+}
+
+.access-denied h2 {
+  color: #14334c;
+  margin: 0 0 8px;
+}
+
+.access-denied p {
+  color: #3e6784;
+  margin: 0;
+}
+
+/* ── Loading / empty states ── */
+
+.loading-text {
+  color: #3e6784;
+  margin-top: 40px;
+}
+
+.empty-text {
+  color: #7da9c0;
+  text-align: center;
+  padding: 40px 0;
+}
+
+/* ── Stat grid (AdminDashboard, CapacityMonitor) ── */
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.stat-card {
+  background: linear-gradient(135deg, #ffffff 0%, #e2f4ff 100%);
+  border: 1px solid #add5ef;
+  border-radius: 20px;
+  padding: 20px 22px;
+  box-shadow: 0 8px 20px rgba(54, 118, 160, 0.07);
+  text-align: left;
+}
+
+.stat-card .stat-label {
+  color: #7da9c0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 6px;
+}
+
+.stat-card .stat-value {
+  color: #14334c;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* ── Data table (CapacityMonitor, AdminDashboard) ── */
+
+.table-wrap {
+  overflow-x: auto;
+  border-radius: 16px;
+  border: 1px solid #bddcf3;
+  box-shadow: 0 8px 20px rgba(54, 118, 160, 0.06);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.data-table th {
+  text-align: left;
+  color: #7da9c0;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  font-weight: 800;
+  padding: 10px 14px;
+  border-bottom: 1px solid #bddcf3;
+  white-space: nowrap;
+}
+
+.data-table td {
+  padding: 12px 14px;
+  font-size: 0.88rem;
+  color: #3e6784;
+  border-bottom: 1px solid #f0f8ff;
+}
+
+.data-table tr:nth-child(even) td {
+  background: rgba(37, 140, 204, 0.03);
+}
+
+/* bold/accent cell variants */
+.data-table .td-title  { color: #14334c; font-weight: 700; }
+.data-table .td-accent { color: #258ccc; font-weight: 800; }
+.data-table .td-nowrap { white-space: nowrap; }
+
+/* ── Filter row (CapacityMonitor search + refresh) ── */
+
+.filter-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.filter-row input {
+  flex: 1;
+  padding: 12px 16px;
+  border: 1px solid #bddcf3;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #173854;
+  font-size: 0.95rem;
+  font-family: inherit;
+  outline: none;
+}
+
+.filter-row input:focus {
+  border-color: #258ccc;
+}
+
+/* ── Occupancy bar (CapacityMonitor table cell) ── */
+
+.occ-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.occ-bar-track {
+  width: 72px;
+  background: #d0e8f5;
+  border-radius: 999px;
+  height: 7px;
+  overflow: hidden;
+}
+
+.occ-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  /* width and background-color set inline (dynamic per row) */
+}
+
+.occ-pct {
+  font-weight: 800;
+  font-size: 0.85rem;
+  /* color set inline (dynamic) */
+}
+
+/* ── Theater grid + cards (Theaters.jsx) ── */
+
+.theater-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 24px;
+  margin-top: 32px;
+}
+
+.theater-card {
+  background: linear-gradient(135deg, #ffffff 0%, #e2f4ff 100%);
+  border: 1px solid #add5ef;
+  border-radius: 24px;
+  padding: 32px 28px;
+  box-shadow: 0 12px 30px rgba(54, 118, 160, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  text-align: left;
+}
+
+.theater-card-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.theater-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: #258ccc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  flex-shrink: 0;
+}
+
+.theater-label {
+  color: #1688d2;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.theater-number {
+  color: #14334c;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.theater-seats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #3e6784;
+  font-size: 0.92rem;
+}
+
+.theater-seats strong {
+  color: #14334c;
+}
+
+/* ── Feature badges (Theaters, Screenings) ── */
+
+.badge-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.badge {
+  padding: 4px 13px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.badge--on {
+  background: #258ccc;
+  color: #fff;
+}
+
+.badge--off {
+  background: rgba(255, 255, 255, 0.7);
+  color: #9bbdd4;
+  border: 1px solid #bddcf3;
+}
+
+/* ── Screening search form ── */
+
+.search-form {
+  background: linear-gradient(135deg, #ffffff 0%, #e2f4ff 100%);
+  border: 1px solid #add5ef;
+  border-radius: 24px;
+  padding: 24px 28px;
+  box-shadow: 0 12px 30px rgba(54, 118, 160, 0.08);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-end;
+  margin-top: 12px;
+  text-align: left;
+}
+
+.search-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 130px;
+}
+
+.search-field--wide {
+  flex: 2 1 180px;
+}
+
+.search-field label {
+  color: #1978b7;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+.search-field input {
+  padding: 12px 14px;
+  border: 1px solid #bddcf3;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #173854;
+  font-size: 0.95rem;
+  font-family: inherit;
+  outline: none;
+}
+
+.search-field input:focus {
+  border-color: #258ccc;
+}
+
+.search-actions {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.results-count {
+  color: #7da9c0;
+  font-size: 0.88rem;
+  margin: 16px 0 4px;
+  text-align: left;
+}
+
+/* ── Screening grid + cards ── */
+
+.screening-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 24px;
+  margin-top: 8px;
+}
+
+.screening-card {
+  background: linear-gradient(135deg, #ffffff 0%, #e2f4ff 100%);
+  border: 1px solid #add5ef;
+  border-radius: 24px;
+  padding: 26px;
+  box-shadow: 0 12px 30px rgba(54, 118, 160, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: left;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.screening-card:not(.screening-card--sold-out):hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 45px rgba(54, 118, 160, 0.14);
+}
+
+.screening-card--sold-out {
+  opacity: 0.65;
+  border-color: #d0e8f5;
+  cursor: not-allowed;
+}
+
+.screening-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.screening-title {
+  color: #14334c;
+  font-weight: 800;
+  font-size: 1.05rem;
+  margin-bottom: 4px;
+}
+
+.screening-datetime {
+  color: #7da9c0;
+  font-size: 0.82rem;
+}
+
+.screening-price {
+  color: #258ccc;
+  font-weight: 800;
+  font-size: 1.25rem;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.screening-price span {
+  display: block;
+  color: #7da9c0;
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+
+.screening-meta {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: #3e6784;
+  font-size: 0.82rem;
+}
+
+/* ── Feature pills (Screenings) ── */
+
+.pill-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pill {
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  background: #258ccc;
+  color: #fff;
+  letter-spacing: 0.03em;
+}
+
+/* ── Seat bar ── */
+
+.seat-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.seat-bar-info {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+}
+
+.seat-bar-info .seats-left {
+  color: #3e6784;
+  font-weight: 700;
+}
+
+.seat-bar-info .seats-pct {
+  color: #7da9c0;
+}
+
+.seat-bar-track {
+  background: #bddcf3;
+  border-radius: 999px;
+  height: 6px;
+  overflow: hidden;
+}
+
+.seat-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s;
+  /* width and background set inline (dynamic) */
+}
+
+/* ── Book button ── */
+
+.btn-book {
+  padding: 12px;
+  border-radius: 14px;
+  border: none;
+  background: #258ccc;
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.95rem;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.18s;
+}
+
+.btn-book:hover {
+  background: #1678b6;
+}
+
+.btn-book:disabled {
+  background: #d0e8f5;
+  color: #9bbdd4;
+  cursor: not-allowed;
+}
+
+/* ── Booking modal ── */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 51, 76, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 16px;
+}
+
+.modal {
+  background: linear-gradient(135deg, #ffffff 0%, #e2f4ff 100%);
+  border: 1px solid #add5ef;
+  border-radius: 28px;
+  padding: 36px;
+  width: 100%;
+  max-width: 460px;
+  box-shadow: 0 18px 45px rgba(54, 118, 160, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  position: relative;
+}
+
+.modal-close {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  background: none;
+  border: none;
+  color: #7da9c0;
+  font-size: 1.3rem;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.modal-close:hover {
+  color: #14334c;
+}
+
+.modal-eyebrow {
+  color: #1688d2;
+  font-weight: 800;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin: 0 0 4px;
+}
+
+.modal-title {
+  color: #14334c;
+  font-weight: 800;
+  font-size: 1.25rem;
+  margin: 0;
+}
+
+.modal-subtitle {
+  color: #7da9c0;
+  font-size: 0.85rem;
+  margin: 4px 0 0;
+}
+
+.modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.modal-field label {
+  color: #1978b7;
+  font-weight: 800;
+  font-size: 0.88rem;
+}
+
+.modal-field input,
+.modal-field select {
+  padding: 13px 15px;
+  border: 1px solid #bddcf3;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #173854;
+  font-size: 0.95rem;
+  font-family: inherit;
+  outline: none;
+}
+
+.modal-field input:focus,
+.modal-field select:focus {
+  border-color: #258ccc;
+}
+
+.modal-guest-note {
+  color: #7da9c0;
+  font-size: 0.85rem;
+  font-style: italic;
+  margin: 0;
+}
+
+.modal-no-payment {
+  color: #e74c3c;
+  font-size: 0.85rem;
+}
+
+/* ── Price summary box (inside modal) ── */
+
+.price-summary {
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid #bddcf3;
+  border-radius: 14px;
+  padding: 16px 20px;
+}
+
+.price-summary-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 0.88rem;
+}
+
+.price-summary-row span:first-child { color: #7da9c0; }
+.price-summary-row span:last-child  { color: #3e6784; }
+
+.price-summary-total {
+  display: flex;
+  justify-content: space-between;
+}
+
+.price-summary-total .label { color: #14334c; font-weight: 800; }
+.price-summary-total .value { color: #258ccc; font-weight: 800; font-size: 1.15rem; }
+
+/* ── Modal success state ── */
+
+.modal-success {
+  align-items: center;
+  text-align: center;
+}
+
+.modal-success .success-icon {
+  font-size: 3rem;
+}
+
+.modal-success .success-title {
+  color: #14334c;
+  font-weight: 800;
+  font-size: 1.35rem;
+  margin: 0 0 6px;
+}
+
+.modal-success .success-desc {
+  color: #3e6784;
+  font-size: 0.92rem;
+  margin: 0;
+}
+
+.modal-success .success-desc strong {
+  color: #258ccc;
+}
+
+/* ── Analytics bar chart (AdminDashboard) ── */
+
+.analytics-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  text-align: left;
+}
+
+.bar-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.bar-label {
+  width: 190px;
+  flex-shrink: 0;
+  color: #14334c;
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-align: right;
+  line-height: 1.3;
+}
+
+.bar-track {
+  flex: 1;
+  background: #d0e8f5;
+  border-radius: 999px;
+  height: 12px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #258ccc, #1678b6);
+  border-radius: 999px;
+  transition: width 0.6s ease;
+  /* width set inline (dynamic) */
+}
+
+.bar-value {
+  width: 80px;
+  flex-shrink: 0;
+  color: #258ccc;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.bar-meta {
+  width: 70px;
+  flex-shrink: 0;
+  color: #7da9c0;
+  font-size: 0.8rem;
+}
+
+/* ── Schedule screening form wrap ── */
+
+.schedule-wrap {
+  background: linear-gradient(135deg, #ffffff 0%, #e2f4ff 100%);
+  border: 1px solid #add5ef;
+  border-radius: 28px;
+  padding: 40px;
+  box-shadow: 0 18px 45px rgba(54, 118, 160, 0.10);
+  max-width: 580px;
+  text-align: left;
+}
+
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* two-column grid for date + time row */
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-field label {
+  color: #1978b7;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.form-field input,
+.form-field select {
+  padding: 13px 15px;
+  border: 1px solid #bddcf3;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #173854;
+  font-size: 0.95rem;
+  font-family: inherit;
+  outline: none;
+}
+
+.form-field input:focus,
+.form-field select:focus {
+  border-color: #258ccc;
+}
+
+/* ── Login / registration forms ── */
 
 .login-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 36px;
+  gap: 32px;
   align-items: stretch;
 }
 
@@ -336,29 +1097,29 @@ nav a:hover {
 }
 
 .form-card {
-  min-height: 430px;
+  min-height: 400px;
   background: linear-gradient(135deg, #ffffff 0%, #e2f4ff 100%);
   border: 1px solid #add5ef;
-  border-radius: 32px;
-  padding: 48px;
+  border-radius: 28px;
+  padding: 40px;
   box-shadow: 0 18px 45px rgba(54, 118, 160, 0.12);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .form-card h2 {
-  margin: 0 0 8px;
+  margin: 0 0 6px;
   color: #14334c !important;
-  font-size: 30px;
-  font-weight: 550;
+  font-size: 26px;
+  font-weight: 700;
   text-align: center;
 }
 
 .form-note {
-  margin: 0 0 18px;
+  margin: 0 0 14px;
   color: #3e6784;
-  font-size: 18px;
+  font-size: 15px;
   line-height: 1.45;
   text-align: center;
 }
@@ -366,53 +1127,57 @@ nav a:hover {
 .form-card label {
   color: #1978b7;
   font-weight: 800;
-  font-size: 17px;
+  font-size: 15px;
 }
 
 .form-card input,
-.form-card textarea {
+.form-card textarea,
+.form-card select {
   width: 100%;
-  padding: 16px 18px;
+  padding: 13px 16px;
   border: 1px solid #bddcf3;
-  border-radius: 16px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.96);
   color: #173854;
-  font-size: 17px;
+  font-size: 15px;
   font-family: inherit;
   outline: none;
 }
 
 .form-card textarea {
-  min-height: 120px;
+  min-height: 100px;
   resize: vertical;
 }
 
 .form-card input:focus,
-.form-card textarea:focus {
+.form-card textarea:focus,
+.form-card select:focus {
   border-color: #258ccc;
 }
 
 .form-card button {
-  margin-top: 12px;
+  margin-top: 8px;
   background: #258ccc;
   color: white;
   border: none;
-  padding: 16px 22px;
-  border-radius: 16px;
+  padding: 14px 20px;
+  border-radius: 14px;
   font-weight: 800;
-  font-size: 17px;
+  font-size: 15px;
   cursor: pointer;
+  font-family: inherit;
+  transition: background 0.18s, transform 0.18s;
 }
 
 .form-card button:hover {
   background: #1678b6;
-  transform: translateY(-3px);
+  transform: translateY(-2px);
 }
 
 .switch-text {
   margin: auto 0 0;
   color: #3e6784;
-  font-size: 16px;
+  font-size: 14px;
   text-align: center;
 }
 
@@ -424,6 +1189,7 @@ nav a:hover {
   border-radius: 0 !important;
   font-weight: 800;
   cursor: pointer;
+  font-size: inherit;
 }
 
 .text-button:hover {
@@ -436,8 +1202,8 @@ nav a:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 11px;
-  margin-top: 8px;
+  gap: 10px;
+  margin-top: 4px;
 }
 
 .checkbox-row input {
@@ -445,47 +1211,59 @@ nav a:hover {
   accent-color: #258ccc;
 }
 
+/* ── Floating hero decorations ── */
+
+.floating-frog {
+  position: absolute;
+  width: 120px;
+  top: 30px;
+  right: 40px;
+  opacity: 0.60;
+  border-radius: 18px;
+  animation: floatFrog 6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes floatFrog {
+  0%, 100% { transform: translateY(0) rotate(6deg); }
+  50%       { transform: translateY(-18px) rotate(10deg); }
+}
+
+.floating-windrises {
+  position: absolute;
+  width: 120px;
+  top: 30px;
+  left: 40px;
+  opacity: 0.60;
+  border-radius: 18px;
+  animation: floatWindrises 6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes floatWindrises {
+  0%, 100% { transform: translateY(0) rotate(-6deg); }
+  50%       { transform: translateY(-18px) rotate(-2deg); }
+}
+
+/* ── Responsive ── */
+
+@media (max-width: 1050px) {
+  .home-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bar-label  { width: 130px; }
+}
+
 @media (max-width: 850px) {
-  .login-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .form-card {
-    min-height: auto;
-    padding: 34px 24px;
-  }
+  .login-grid  { grid-template-columns: 1fr; }
+  .form-card   { min-height: auto; padding: 28px 22px; }
+  .form-grid-2 { grid-template-columns: 1fr; }
 }
 
-.logged-in-text {
-  color: #265b80;
-  font-weight: 700;
-  font-size: 17px;
-}
-
-/* log out button stuff */
-
-.logout-btn {
-  background: none;
-  border: none;
-  color: #265b80;
-  font-weight: 700;
-  cursor: pointer;
-  font-size: 16px;
-}
-
-.logout-btn:hover {
-  color: #0e8bd3;
-}
-
-/* this is for the seelct box for when clients are adding payment methods n stuff */
-.form-card select {
-  width: 100%;
-  padding: 16px 18px;
-  border: 1px solid #bddcf3;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.96);
-  color: #173854;
-  font-size: 17px;
-  font-family: inherit;
-  outline: none;
+@media (max-width: 720px) {
+  nav { flex-direction: column; gap: 14px; padding: 18px 20px; }
+  nav div { gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .hero { padding: 56px 22px; }
+  .home-cards { grid-template-columns: 1fr; }
+  .page { padding: 28px 20px 40px; }
+  .schedule-wrap { padding: 28px 22px; }
+  .bar-label { width: 100px; font-size: 0.78rem; }
 }

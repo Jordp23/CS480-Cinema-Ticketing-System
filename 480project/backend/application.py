@@ -1,7 +1,10 @@
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 import psycopg2
-from datetime import date, timedelta
+from datetime import date, timedelta, datetime
+
+OPEN_TIME  = datetime.strptime("10:00", "%H:%M").time()
+CLOSE_TIME = datetime.strptime("23:59", "%H:%M").time()
 
 app = Flask(__name__)
 CORS(app)
@@ -368,6 +371,501 @@ def ticketprice(threed, sound, studio, releasedate):
 
     return round(price, 2)
 
+
+# GET /theaters: list all theaters with feature flags
+@app.route("/theaters", methods=["GET"])
+def gettheaters():
+    conn = getdbconnection()
+    cur  = conn.cursor()
+ 
+    cur.execute("""
+        SELECT
+            theater_id,
+            max_seats,
+            features,
+            features LIKE '%%3D%%'          AS is_3d,
+            features LIKE '%%Fancy sound%%' AS has_sound
+        FROM Theater
+        ORDER BY theater_id;
+    """)
+ 
+    rows     = cur.fetchall()
+    colnames = [desc[0] for desc in cur.description]
+    results  = [dict(zip(colnames, row)) for row in rows]
+ 
+    cur.close()
+    conn.close()
+    return jsonify(results)
+ 
+
+# helper: build a screening row dict (this is shared by both the GET routes)
+def _serialize_screening(row, colnames):
+    d = dict(zip(colnames, row))
+    d["price"]          = ticketprice(d["is_3d"], d["has_sound"],d["major_studio"], d["release_date"])
+    d["screening_date"] = str(d["screening_date"])
+    d["release_date"]   = str(d["release_date"])
+    d["timeslot"]       = str(d["timeslot"])
+    return d
+ 
+
+# GET /screenings:  response contains all upcoming screenings
+@app.route("/screenings", methods=["GET"])
+def getscreenings():
+    conn = getdbconnection()
+    cur  = conn.cursor()
+ 
+    cur.execute("""
+        SELECT
+            s.screen_id,
+            s.title,
+            s.theater_id,
+            s.screening_date,
+            s.timeslot,
+            m.runtime,
+            m.major_studio,
+            m.release_date,
+            m.original_language,
+            t.max_seats,
+            t.features,
+            t.features LIKE '%%3D%%'          AS is_3d,
+            t.features LIKE '%%Fancy sound%%' AS has_sound,
+            COALESCE(SUM(ts.num_sold), 0)            AS tickets_sold,
+            t.max_seats - COALESCE(SUM(ts.num_sold), 0) AS available_seats
+        FROM   Screening s
+        JOIN   Movie   m ON m.title      = s.title
+        JOIN   Theater t ON t.theater_id = s.theater_id
+        LEFT JOIN Ticketsale ts
+               ON ts.title      = s.title
+              AND ts.theater_id = s.theater_id
+              AND ts.screen_id  = s.screen_id
+        WHERE  s.screening_date >= CURRENT_DATE
+        GROUP  BY s.screen_id, s.title, s.theater_id, s.screening_date,
+                  s.timeslot, m.runtime, m.major_studio, m.release_date,
+                  m.original_language, t.max_seats, t.features
+        ORDER  BY s.screening_date, s.timeslot;
+    """)
+ 
+    rows     = cur.fetchall()
+    colnames = [desc[0] for desc in cur.description]
+    results  = [_serialize_screening(row, colnames) for row in rows]
+ 
+    cur.close()
+    conn.close()
+    return jsonify(results)
+ 
+ 
+
+# GET /screenings/search: used for filtered screenings
+#   query params:
+#     title       – partial movie title match
+#     date        – exact date  (in the format: YYYY-MM-DD)
+#     time_after  – only show screenings at or after the user given time in (HH:MM)
+
+@app.route("/screenings/search", methods=["GET"])
+def searchscreenings():
+    title      = request.args.get("title", "").strip()
+    s_date     = request.args.get("date", "").strip()
+    time_after = request.args.get("time_after", "").strip()
+ 
+    base_query = """
+        SELECT
+            s.screen_id,
+            s.title,
+            s.theater_id,
+            s.screening_date,
+            s.timeslot,
+            m.runtime,
+            m.major_studio,
+            m.release_date,
+            m.original_language,
+            t.max_seats,
+            t.features,
+            t.features LIKE '%%3D%%'          AS is_3d,
+            t.features LIKE '%%Fancy sound%%' AS has_sound,
+            COALESCE(SUM(ts.num_sold), 0)            AS tickets_sold,
+            t.max_seats - COALESCE(SUM(ts.num_sold), 0) AS available_seats
+        FROM   Screening s
+        JOIN   Movie   m ON m.title      = s.title
+        JOIN   Theater t ON t.theater_id = s.theater_id
+        LEFT JOIN Ticketsale ts
+               ON ts.title      = s.title
+              AND ts.theater_id = s.theater_id
+              AND ts.screen_id  = s.screen_id
+        WHERE  s.screening_date >= CURRENT_DATE
+    """
+ 
+    params = []
+ 
+    if title:
+        base_query += " AND LOWER(s.title) LIKE LOWER(%s)"
+        params.append(f"%{title}%")
+ 
+    if s_date:
+        base_query += " AND s.screening_date = %s"
+        params.append(s_date)
+ 
+    if time_after:
+        base_query += " AND s.timeslot >= %s"
+        params.append(time_after)
+ 
+    base_query += """
+        GROUP  BY s.screen_id, s.title, s.theater_id, s.screening_date,
+                  s.timeslot, m.runtime, m.major_studio, m.release_date,
+                  m.original_language, t.max_seats, t.features
+        ORDER  BY s.screening_date, s.timeslot;
+    """
+ 
+    conn = getdbconnection()
+    cur  = conn.cursor()
+    cur.execute(base_query, params)
+ 
+    rows     = cur.fetchall()
+    colnames = [desc[0] for desc in cur.description]
+    results  = [_serialize_screening(row, colnames) for row in rows]
+ 
+    cur.close()
+    conn.close()
+    return jsonify(results)
+ 
+
+# POST /tickets: reponse carries info for buying tickets for a screening
+# body: { title, theater_id, screen_id, num_tickets, payment_id?, email_address? }
+@app.route("/tickets", methods=["POST"])
+def buytickets():
+    data = request.get_json()
+
+    title       = data.get("title")
+    theater_id  = data.get("theater_id")
+    screen_id   = data.get("screen_id")
+    num_tickets = data.get("num_tickets")
+    payment_id  = data.get("payment_id")    # None for anonymous
+    email_addr  = data.get("email_address") # None for anonymous
+
+    if not all([title, theater_id, screen_id, num_tickets]):
+        return jsonify({"error": "Missing required fields"}), 400
+
+    if not isinstance(num_tickets, int) or num_tickets <= 0:
+        return jsonify({"error": "num_tickets must be a positive integer"}), 400
+
+    conn = getdbconnection()
+    cur  = conn.cursor()
+
+    try:
+        cur.execute("""
+            SELECT title FROM Screening
+            WHERE  title      = %s
+              AND  theater_id = %s
+              AND  screen_id  = %s
+            FOR UPDATE;
+        """, (title, theater_id, screen_id))
+
+        if not cur.fetchone():
+            return jsonify({"error": "Screening not found"}), 404
+
+        # count how many tickets have been sold
+        cur.execute("""
+            SELECT t.max_seats,
+                   COALESCE(SUM(ts.num_sold), 0) AS sold
+            FROM   Theater t
+            LEFT JOIN Ticketsale ts
+                   ON ts.theater_id = t.theater_id
+                  AND ts.title      = %s
+                  AND ts.screen_id  = %s
+            WHERE  t.theater_id = %s
+            GROUP  BY t.max_seats;
+        """, (title, screen_id, theater_id))
+
+        row = cur.fetchone()
+        if not row:
+            return jsonify({"error": "Theater not found"}), 404
+
+        max_seats, sold = row
+        available = int(max_seats) - int(sold)
+
+        if num_tickets > available:
+            return jsonify({
+                "error": f"Only {available} seat(s) left for this screening."
+            }), 409
+
+        # Calculate ticket price
+        cur.execute("""
+            SELECT m.major_studio,
+                   m.release_date,
+                   t.features LIKE '%%3D%%'          AS is_3d,
+                   t.features LIKE '%%Fancy sound%%' AS has_sound
+            FROM   Movie m
+            JOIN   Theater t ON t.theater_id = %s
+            WHERE  m.title = %s;
+        """, (theater_id, title))
+
+        info = cur.fetchone()
+        if not info:
+            return jsonify({"error": "Movie or theater info not found"}), 404
+
+        major_studio, release_date, is_3d, has_sound = info
+        price = ticketprice(is_3d, has_sound, major_studio, release_date)
+
+        # Insert the ticket sale
+        # order_id is the PK column name in cinema.sql 
+        cur.execute("""
+            INSERT INTO Ticketsale
+                (payment_id, num_sold, title, theater_id, screen_id,
+                 email_address, price_per_ticket, sale_timestamp)
+            VALUES
+                (%s, %s, %s, %s, %s, %s, %s, NOW())
+            RETURNING order_id;
+        """, (payment_id, num_tickets, title, theater_id, screen_id,
+              email_addr, price))
+
+        order_id = cur.fetchone()[0]
+        conn.commit()
+
+        return jsonify({
+            "message":          "Tickets booked successfully!",
+            "order_id":         order_id,
+            "num_tickets":      num_tickets,
+            "price_per_ticket": price,
+            "total_price":      round(price * num_tickets, 2)
+        }), 201
+
+    except Exception as e:
+        conn.rollback()
+        return jsonify({"error": str(e)}), 400
+
+    finally:
+        cur.close()
+        conn.close()
+
+
+# POST /admin/screenings:  schedule a new screening
+# body: { title, theater_id, screening_date, timeslot }
+@app.route("/admin/screenings", methods=["POST"])
+def createscreening():
+    data = request.get_json()
+ 
+    title          = data.get("title")
+    theater_id     = data.get("theater_id")
+    screening_date = data.get("screening_date")
+    timeslot       = data.get("timeslot") 
+ 
+    if not all([title, theater_id, screening_date, timeslot]):
+        return jsonify({"error": "Missing required fields"}), 400
+ 
+    if len(timeslot) == 5:
+        timeslot = timeslot + ":00"
+ 
+    try:
+        t_check = datetime.strptime(timeslot, "%H:%M:%S").time()
+    except ValueError:
+        return jsonify({"error": "Invalid timeslot format. Use HH:MM or HH:MM:SS"}), 400
+ 
+    if t_check < OPEN_TIME or t_check > CLOSE_TIME:
+        return jsonify({
+            "error": f"Screenings must start between {OPEN_TIME.strftime('%H:%M')} "
+                     f"and {CLOSE_TIME.strftime('%H:%M')}."
+        }), 400
+ 
+    conn = getdbconnection()
+    cur  = conn.cursor()
+ 
+    try:
+        # Check movie exists 
+        cur.execute("SELECT runtime FROM Movie WHERE title = %s;", (title,))
+        movie_row = cur.fetchone()
+        if not movie_row:
+            return jsonify({"error": f"Movie '{title}' not found"}), 404
+        new_runtime = movie_row[0]
+ 
+        # Check theater exists 
+        cur.execute("SELECT theater_id FROM Theater WHERE theater_id = %s;", (theater_id,))
+        if not cur.fetchone():
+            return jsonify({"error": f"Theater {theater_id} not found"}), 404
+ 
+        # Check for time conflicts in this theater on this date 
+        cur.execute("""
+            SELECT s.timeslot, m.runtime
+            FROM   Screening s
+            JOIN   Movie m ON m.title = s.title
+            WHERE  s.theater_id    = %s
+              AND  s.screening_date = %s;
+        """, (theater_id, screening_date))
+ 
+        existing = cur.fetchall()
+ 
+        new_start = datetime.strptime(f"{screening_date} {timeslot}", "%Y-%m-%d %H:%M:%S")
+        new_end   = new_start + timedelta(minutes=new_runtime + 30)  # 30-min cleanup buffer
+ 
+        for exist_timeslot, exist_runtime in existing:
+            if hasattr(exist_timeslot, 'seconds'):
+                h, rem = divmod(exist_timeslot.seconds, 3600)
+                m, s   = divmod(rem, 60)
+                exist_str = f"{h:02d}:{m:02d}:{s:02d}"
+            else:
+                exist_str = str(exist_timeslot)
+ 
+            exist_start = datetime.strptime(f"{screening_date} {exist_str}", "%Y-%m-%d %H:%M:%S")
+            exist_end   = exist_start + timedelta(minutes=exist_runtime + 30)
+ 
+            # Overlap check: two intervals overlap unless one ends before the other starts
+            if not (new_end <= exist_start or new_start >= exist_end):
+                return jsonify({
+                    "error": (f"Theater {theater_id} is already booked from "
+                              f"{exist_str} on {screening_date}. "
+                              f"Please choose a different time.")
+                }), 409
+ 
+        # Auto-generate screen_id for this theater
+        cur.execute("""
+            SELECT COALESCE(MAX(screen_id), 0) + 1
+            FROM   Screening
+            WHERE  theater_id = %s;
+        """, (theater_id,))
+        next_screen_id = cur.fetchone()[0]
+ 
+        # Insert 
+        cur.execute("""
+            INSERT INTO Screening (title, theater_id, screen_id, screening_date, timeslot)
+            VALUES (%s, %s, %s, %s, %s)
+            RETURNING screen_id;
+        """, (title, theater_id, next_screen_id, screening_date, timeslot))
+ 
+        screen_id = cur.fetchone()[0]
+        conn.commit()
+ 
+        return jsonify({
+            "message":        "Screening scheduled!",
+            "screen_id":      screen_id,
+            "title":          title,
+            "theater_id":     theater_id,
+            "screening_date": screening_date,
+            "timeslot":       timeslot
+        }), 201
+ 
+    except Exception as e:
+        conn.rollback()
+        return jsonify({"error": str(e)}), 400
+ 
+    finally:
+        cur.close()
+        conn.close()
+ 
+# GET /admin/screenings/capacity:  seats sold / remaining / occupancy %
+
+@app.route("/admin/screenings/capacity", methods=["GET"])
+def getscreeningscapacity():
+    conn = getdbconnection()
+    cur  = conn.cursor()
+ 
+    cur.execute("""
+        SELECT
+            s.screen_id,
+            s.title,
+            s.theater_id,
+            s.screening_date,
+            s.timeslot,
+            t.max_seats,
+            COALESCE(SUM(ts.num_sold), 0)                              AS tickets_sold,
+            t.max_seats - COALESCE(SUM(ts.num_sold), 0)               AS available_seats,
+            ROUND(
+                COALESCE(SUM(ts.num_sold), 0) * 100.0 / t.max_seats, 1
+            )                                                          AS occupancy_pct
+        FROM   Screening s
+        JOIN   Theater t ON t.theater_id = s.theater_id
+        LEFT JOIN Ticketsale ts
+               ON ts.title      = s.title
+              AND ts.theater_id = s.theater_id
+              AND ts.screen_id  = s.screen_id
+        GROUP  BY s.screen_id, s.title, s.theater_id,
+                  s.screening_date, s.timeslot, t.max_seats
+        ORDER  BY s.screening_date, s.timeslot;
+    """)
+ 
+    rows     = cur.fetchall()
+    colnames = [desc[0] for desc in cur.description]
+ 
+    results = []
+    for row in rows:
+        d = dict(zip(colnames, row))
+        d["screening_date"] = str(d["screening_date"])
+        d["timeslot"]       = str(d["timeslot"])
+        d["occupancy_pct"]  = float(d["occupancy_pct"] or 0)
+        results.append(d)
+ 
+    cur.close()
+    conn.close()
+    return jsonify(results)
+
+
+# GET /admin/analytics:  ticket sales & revenue stats
+@app.route("/admin/analytics", methods=["GET"])
+def getanalytics():
+    conn = getdbconnection()
+    cur  = conn.cursor()
+
+    # revenue + tickets sold broken down by movie
+    cur.execute("""
+        SELECT
+            ts.title,
+            SUM(ts.num_sold)                              AS total_tickets,
+            SUM(ts.num_sold * ts.price_per_ticket)        AS total_revenue,
+            ROUND(AVG(ts.price_per_ticket), 2)            AS avg_price
+        FROM Ticketsale ts
+        WHERE ts.price_per_ticket IS NOT NULL
+        GROUP BY ts.title
+        ORDER BY total_revenue DESC NULLS LAST;
+    """)
+    by_movie = [
+        dict(zip([d[0] for d in cur.description], row))
+        for row in cur.fetchall()
+    ]
+
+    # revenue broken down by theater
+    cur.execute("""
+        SELECT
+            ts.theater_id,
+            SUM(ts.num_sold)                              AS total_tickets,
+            SUM(ts.num_sold * ts.price_per_ticket)        AS total_revenue
+        FROM Ticketsale ts
+        WHERE ts.price_per_ticket IS NOT NULL
+        GROUP BY ts.theater_id
+        ORDER BY ts.theater_id;
+    """)
+    by_theater = [
+        dict(zip([d[0] for d in cur.description], row))
+        for row in cur.fetchall()
+    ]
+
+    # overall totals
+    cur.execute("""
+        SELECT
+            COUNT(*)                                      AS total_sales,
+            COALESCE(SUM(num_sold), 0)                    AS total_tickets,
+            COALESCE(SUM(num_sold * price_per_ticket), 0) AS total_revenue
+        FROM Ticketsale
+        WHERE price_per_ticket IS NOT NULL;
+    """)
+    row = cur.fetchone()
+    totals = {
+        "total_sales":   int(row[0]),
+        "total_tickets": int(row[1]),
+        "total_revenue": float(row[2]),
+    }
+
+    cur.close()
+    conn.close()
+
+    # serialise Decimal -> float for JSON
+    def clean(rows):
+        result = []
+        for r in rows:
+            result.append({k: float(v) if hasattr(v, '__round__') else v for k, v in r.items()})
+        return result
+
+    return jsonify({
+        "totals":     totals,
+        "by_movie":   clean(by_movie),
+        "by_theater": clean(by_theater),
+    })
 
 if __name__ == "__main__":
     app.run(debug=True)

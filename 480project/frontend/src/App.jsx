@@ -5,7 +5,7 @@
 // import heroImg from './assets/hero.png'
 
 import "./App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Navigationbar from "./components/Router";
 
 import Home from "./pages/Home";
@@ -15,6 +15,15 @@ import Theaters from "./pages/Theaters";
 import Tickets from "./pages/Tickets";
 import Login from "./pages/Login";
 import Account from "./pages/Account";
+import AdminDashboard from "./pages/AdminDashboard";
+import ScheduleScreening from "./pages/ScheduleScreening";
+import CapacityMonitor   from "./pages/CapacityMonitor";
+
+// helper function to redirect based on role (user/admin)
+function AdminRedirect() {
+  const role = localStorage.getItem("loggedInRole");
+  return role === "admin" ? <Navigate to="/admin" replace /> : <Home />;
+}
 
 function App() {
   return (
@@ -23,14 +32,16 @@ function App() {
 
       <main>
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<AdminRedirect />} />
           <Route path="/movies" element={<Movies />} />
           <Route path="/screenings" element={<Screenings />} />
           <Route path="/theaters" element={<Theaters />} />
           <Route path="/tickets" element={<Tickets />} />
           <Route path="/login" element={<Login />} />
           <Route path="/account" element={<Account />} />
-          
+          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/schedule"  element={<ScheduleScreening />} />
+          <Route path="/admin/capacity"  element={<CapacityMonitor />} />
         </Routes>
       </main>
     </BrowserRouter>

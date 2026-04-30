@@ -1,44 +1,70 @@
-//router: when users hit a button to go to a different page we'll just have a url to take them there
+import { Link, useLocation } from "react-router-dom";
 
-import { Link } from "react-router-dom";
+// wraps react-router Link with active-state class handling
+function NavLink({ to, children }) {
+  const { pathname } = useLocation();
+  const active = pathname === to;
+  return (
+    <Link to={to} className={`nav-link ${active ? "nav-link--active" : ""}`}>
+      {children}
+    </Link>
+  );
+}
 
 function Router() {
-    const loggedInName = localStorage.getItem("loggedInName");
-    return (
-      <nav>
-        <h2>BlueMuse</h2>
-  
-        <div>
-          <Link to="/">Home</Link>
-          <Link to="/movies">Movies</Link>
-          <Link to="/screenings">Screenings</Link>
-          <Link to="/theaters">Theaters</Link>
-          <Link to="/tickets">Tickets</Link>
-        {/* this one looks more complicated but thats bc we're rerrouting to the home page and setting a new button there */}
-          {loggedInName ? (
-            <>
-            <Link to="/account">Account</Link>
-                <span className="logged-in-text">
-                Logged in as {loggedInName}
-                </span>
+  const name    = localStorage.getItem("loggedInName");
+  const role    = localStorage.getItem("loggedInRole");
+  const isAdmin = role === "admin";
 
-                <button
-                className="logout-btn"
-                onClick={() => {
-                    localStorage.removeItem("loggedInName");
-                    localStorage.removeItem("loggedInEmail");
-                    window.location.href = "/";
-                }}
-                >
-                Logout
-                </button>
-            </>
-            ) : (
-            <Link to="/login">Login</Link>
-            )}
-        </div>
-      </nav>
-    );
+  function handleLogout() {
+    localStorage.removeItem("loggedInName");
+    localStorage.removeItem("loggedInEmail");
+    localStorage.removeItem("loggedInRole");
+    window.location.href = "/";
   }
+
+  return (
+    <nav>
+      <h2>BlueMuse</h2>
+
+      <div>
+        <NavLink to="/">Home</NavLink>
+
+        {/* client-only pages */}
+        {!isAdmin && (
+          <>
+            <NavLink to="/movies">Movies</NavLink>
+            <NavLink to="/screenings">Screenings</NavLink>
+            <NavLink to="/theaters">Theaters</NavLink>
+            <NavLink to="/tickets">Tickets</NavLink>
+          </>
+        )}
+
+        {/* admin-only pages */}
+        {isAdmin && (
+          <>
+            <NavLink to="/admin/schedule">Schedule</NavLink>
+            <NavLink to="/admin/capacity">Capacity</NavLink>
+            <NavLink to="/theaters">Theaters</NavLink>
+            <NavLink to="/movies">Movies</NavLink>
+          </>
+        )}
+
+        {/* auth section */}
+        {name ? (
+          <>
+            {!isAdmin && <NavLink to="/account">Account</NavLink>}
+            <span className={`nav-badge ${isAdmin ? "nav-badge--admin" : "nav-badge--client"}`}>
+              {isAdmin ? "🔐" : "👤"} {name}
+            </span>
+            <button className="logout-btn" onClick={handleLogout}>Logout</button>
+          </>
+        ) : (
+          <NavLink to="/login">Login</NavLink>
+        )}
+      </div>
+    </nav>
+  );
+}
 
 export default Router;
