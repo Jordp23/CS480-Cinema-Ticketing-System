@@ -107,10 +107,99 @@ INSERT INTO MovieLanguage (title, language_name) VALUES
 -- here for example, For howl's Moving Castle in theater 1, screen 3: 20 tickets have already been sold.
 -- thats 110 - 20 = 90 seats left
 
-INSERT INTO Ticketsale (payment_id, num_sold, title, theater_id, screen_id) VALUES
-((SELECT payment_id FROM Paymentmethod WHERE email_address = 'jpine25@uic.edu' LIMIT 1), 20, 'Howl''s Moving Castle', 1, 3),
-((SELECT payment_id FROM Paymentmethod WHERE email_address = 'alpha_charles@email.com' LIMIT 1), 35, 'Princess Mononoke', 3, 3),
-((SELECT payment_id FROM Paymentmethod WHERE email_address = 'glepiscool@email.com' LIMIT 1), 12, 'My Neighbor Totoro', 1, 4),
-(NULL, 55, 'Black Panther', 3, 4),
-(NULL, 40, 'Spider-Man: No Way Home', 2, 5),
-((SELECT payment_id FROM Paymentmethod WHERE email_address = 'jpine25@uic.edu' LIMIT 1), 25, 'Dune: Part Two', 3, 6);
+-- inserting into ticketsales, but because they're being inserted directly, ticketsale() isn't called
+-- therefore, these values are precalculated for demo purposes
+INSERT INTO Ticketsale (payment_id, num_sold, title, theater_id, screen_id, price_per_ticket) VALUES
+((SELECT payment_id FROM Paymentmethod WHERE email_address = 'jpine25@uic.edu' LIMIT 1), 3, 'Howl''s Moving Castle', 1, 3, 13.80),
+((SELECT payment_id FROM Paymentmethod WHERE email_address = 'alpha_charles@email.com' LIMIT 1), 1, 'Princess Mononoke', 3, 3, 15.60),
+((SELECT payment_id FROM Paymentmethod WHERE email_address = 'glepiscool@email.com' LIMIT 1), 2, 'My Neighbor Totoro', 1, 4, 13.80),
+(NULL, 5, 'Black Panther', 3, 4, 15.60),
+(NULL, 4, 'Spider-Man: No Way Home', 2, 5, 12.60),
+((SELECT payment_id FROM Paymentmethod WHERE email_address = 'jpine25@uic.edu' LIMIT 1), 3, 'Dune: Part Two', 3, 6, 15.60);
+
+-- i thought this would improve the view of the demo
+-- ~~~ PERSONS ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+INSERT INTO Person (name, birthday, biography) VALUES
+-- Ghibli directors/staff
+('Hayao Miyazaki',    '1941-01-05', 'Japanese animator and director, co-founder of Studio Ghibli. Known for Spirited Away, Howl''s Moving Castle, and Princess Mononoke.'),
+('Isao Takahata',     '1935-10-29', 'Japanese director and co-founder of Studio Ghibli. Directed My Neighbor Totoro as producer alongside Miyazaki.'),
+('Joe Hisaishi',      '1950-12-06', 'Japanese composer who has scored nearly all of Miyazaki''s films.'),
+-- Black Panther
+('Ryan Coogler',      '1986-05-23', 'American director known for Fruitvale Station, Creed, and Black Panther.'),
+('Chadwick Boseman',  '1976-11-29', 'American actor who played T''Challa / Black Panther. Passed away in 2020.'),
+('Lupita Nyongo',     '1983-03-01', 'Kenyan-Mexican actress known for 12 Years a Slave and Black Panther.'),
+('Michael B. Jordan', '1987-02-09', 'American actor and director known for Creed and Black Panther.'),
+('Joe Robert Cole',   '1975-08-28', 'American screenwriter who co-wrote Black Panther with Ryan Coogler.'),
+('Kevin Feige',       '1973-06-02', 'American producer and president of Marvel Studios.'),
+-- Spider-Man
+('Jon Watts',         '1981-06-28', 'American director of the Spider-Man MCU trilogy.'),
+('Tom Holland',       '1996-06-01', 'British actor who plays Peter Parker / Spider-Man in the MCU.'),
+('Benedict Cumberbatch', '1976-07-19', 'British actor known for Sherlock and Doctor Strange.'),
+('Chris McKenna',     '1972-01-01', 'American screenwriter who co-wrote Spider-Man: No Way Home.'),
+-- Guardians
+('James Gunn',        '1966-08-05', 'American director and writer of the Guardians of the Galaxy trilogy.'),
+('Chris Pratt',       '1979-06-21', 'American actor who plays Peter Quill / Star-Lord in the MCU.'),
+('Zoe Saldana',       '1978-06-19', 'American actress who plays Gamora in the Guardians films.'),
+('Pom Klementieff',   '1986-05-03', 'French actress who plays Mantis in the Guardians films.'),
+-- The Boy and the Heron
+('Masaki Suda',       '1994-07-29', 'Japanese actor who voiced Mahito in The Boy and the Heron.'),
+-- Dune Part Two
+('Denis Villeneuve',  '1967-10-03', 'Canadian director known for Arrival, Blade Runner 2049, and Dune.'),
+('Timothee Chalamet', '2000-01-01', 'American-French actor who plays Paul Atreides in Dune.'),
+-- Zendaya (queen starring in two movies)
+('Zendaya',           '1996-09-01', 'American actress who plays Chani in Dune: Part Two and plays MJ in the Spider-Man MCU films.');
+
+-- ~~ DIRECTORS ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+INSERT INTO Directed (name, title) VALUES
+('Hayao Miyazaki', 'Howl''s Moving Castle'),
+('Hayao Miyazaki', 'Princess Mononoke'),
+('Hayao Miyazaki', 'My Neighbor Totoro'),
+('Hayao Miyazaki', 'The Boy and the Heron'),
+('Ryan Coogler',   'Black Panther'),
+('Jon Watts',      'Spider-Man: No Way Home'),
+('James Gunn',     'Guardians of the Galaxy Vol. 3'),
+('Denis Villeneuve', 'Dune: Part Two');
+
+-- ~~ WRITERS ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+INSERT INTO Scripted (name, title) VALUES
+('Hayao Miyazaki', 'Howl''s Moving Castle'),
+('Hayao Miyazaki', 'Princess Mononoke'),
+('Hayao Miyazaki', 'My Neighbor Totoro'),
+('Hayao Miyazaki', 'The Boy and the Heron'),
+('Ryan Coogler',   'Black Panther'),
+('Joe Robert Cole','Black Panther'),
+('Chris McKenna',  'Spider-Man: No Way Home'),
+('James Gunn',     'Guardians of the Galaxy Vol. 3'),
+('Denis Villeneuve', 'Dune: Part Two');
+
+-- ~~ PRODUCERS ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+INSERT INTO Produced (name, title) VALUES
+('Isao Takahata',  'My Neighbor Totoro'),
+('Kevin Feige',    'Black Panther'),
+('Kevin Feige',    'Spider-Man: No Way Home'),
+('Kevin Feige',    'Guardians of the Galaxy Vol. 3'),
+('Kevin Feige',    'Dune: Part Two');
+
+-- ~~ ACTORS + CHARACTERS ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+INSERT INTO StarsIn (name, title, character_name) VALUES
+('Chadwick Boseman',    'Black Panther',              'T''Challa / Black Panther'),
+('Michael B. Jordan',   'Black Panther',              'Erik Killmonger'),
+('Lupita Nyongo',       'Black Panther',              'Nakia'),
+('Tom Holland',         'Spider-Man: No Way Home',    'Peter Parker / Spider-Man'),
+('Zendaya',             'Spider-Man: No Way Home',    'MJ'),
+('Benedict Cumberbatch','Spider-Man: No Way Home',    'Doctor Strange'),
+('Zendaya',             'Dune: Part Two',             'Chani'),
+('Timothee Chalamet',   'Dune: Part Two',             'Paul Atreides'),
+('Chris Pratt',         'Guardians of the Galaxy Vol. 3', 'Peter Quill / Star-Lord'),
+('Zoe Saldana',         'Guardians of the Galaxy Vol. 3', 'Gamora'),
+('Pom Klementieff',     'Guardians of the Galaxy Vol. 3', 'Mantis'),
+('Masaki Suda',         'The Boy and the Heron',      'Mahito Maki');
+
+-- ── AWARDS ───────────────────────────────────────────────────────────────
+INSERT INTO Award (award_name, year, role, name, title) VALUES
+('Academy Award',  2003, 'director',     'Hayao Miyazaki',    'Howl''s Moving Castle'),
+('Academy Award',  2019, 'costume design','Ryan Coogler',      'Black Panther'),
+('MTV Movie Award',2018, 'actor',        'Chadwick Boseman',  'Black Panther'),
+('Saturn Award',   2022, 'actor',        'Tom Holland',       'Spider-Man: No Way Home'),
+('Academy Award',  2024, 'director',     'Hayao Miyazaki',    'The Boy and the Heron');
+

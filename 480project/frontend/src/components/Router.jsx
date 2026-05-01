@@ -45,6 +45,7 @@ function Router() {
           <>
             <NavLink to="/admin/schedule">Schedule</NavLink>
             <NavLink to="/admin/capacity">Capacity</NavLink>
+            <NavLink to="/admin/analytics">Analytics</NavLink>
             <NavLink to="/theaters">Theaters</NavLink>
             <NavLink to="/movies">Movies</NavLink>
           </>

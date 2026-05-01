@@ -161,3 +161,15 @@ export async function searchMovies(query) {
   return response.json();
 }
 // ****************** END: Movie page ******************
+
+// ****************** BEGIN: Admin Analytics ******************
+export async function getRevenueReport() {
+  const response = await fetch(`http://127.0.0.1:5000/admin/reports/revenue`);
+  return response.json();
+}
+
+export async function getOccupancyReport() {
+  const response = await fetch(`http://127.0.0.1:5000/admin/reports/occupancy`);
+  return response.json();
+}
+// ****************** END: Admin Analytics ******************

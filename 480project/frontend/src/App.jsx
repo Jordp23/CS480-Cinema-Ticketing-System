@@ -18,6 +18,7 @@ import Account from "./pages/Account";
 import AdminDashboard from "./pages/AdminDashboard";
 import ScheduleScreening from "./pages/ScheduleScreening";
 import CapacityMonitor   from "./pages/CapacityMonitor";
+import Analytics from "./pages/Analytics";
 
 // helper function to redirect based on role (user/admin)
 function AdminRedirect() {
@@ -42,6 +43,7 @@ function App() {
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/admin/schedule"  element={<ScheduleScreening />} />
           <Route path="/admin/capacity"  element={<CapacityMonitor />} />
+          <Route path="/admin/analytics" element={<Analytics />} />
         </Routes>
       </main>
     </BrowserRouter>

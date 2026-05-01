@@ -868,6 +868,7 @@ def getanalytics():
     })
 
 # ++++++++++++++++++ MY TURN DAMN IT!!! ++++++++++++++++++
+# ~~~~~~~~~~~~~~~~~~ BEGIN: Movie Page ~~~~~~~~~~~~~~~~~~
 # time for jord to get on board
 # TODO: update Route: GET 
 
@@ -970,6 +971,115 @@ def getmovie(title):
     conn.close()
     return jsonify(result)
 
+# ~~~~~~~~~~~~~~~~~~ END: Movie Page ~~~~~~~~~~~~~~~~~~
+
+# ~~~~~~~~~~~~~~~~~~ BEGIN: Admin Analytics ~~~~~~~~~~~~~~~~~~
+# GET /admin/reports/revenue: revenue by movie and by theater
+@app.route("/admin/reports/revenue", methods=["GET"])
+def getrevenuereport():
+    conn = getdbconnection()
+    cur  = conn.cursor()
+
+    # revenue by movie
+    cur.execute("""
+        SELECT
+            ts.title,
+            SUM(ts.num_sold) AS total_tickets,
+            SUM(ts.num_sold * ts.price_per_ticket) AS total_revenue,
+            ROUND(AVG(ts.price_per_ticket), 2) AS avg_price
+        FROM Ticketsale ts
+        WHERE ts.price_per_ticket IS NOT NULL
+        GROUP BY ts.title
+        ORDER BY total_revenue DESC NULLS LAST;
+    """)
+    by_movie = [dict(zip([d[0] for d in cur.description], row)) for row in cur.fetchall()]
+
+    # revenue by theater
+    cur.execute("""
+        SELECT
+            ts.theater_id,
+            SUM(ts.num_sold) AS total_tickets,
+            SUM(ts.num_sold * ts.price_per_ticket) AS total_revenue
+        FROM Ticketsale ts
+        WHERE ts.price_per_ticket IS NOT NULL
+        GROUP BY ts.theater_id
+        ORDER BY ts.theater_id;
+    """)
+    by_theater = [dict(zip([d[0] for d in cur.description], row)) for row in cur.fetchall()]
+
+    # overall totals
+    cur.execute("""
+        SELECT
+            COUNT(*) AS total_sales,
+            COALESCE(SUM(num_sold), 0) AS total_tickets,
+            COALESCE(SUM(num_sold * price_per_ticket), 0) AS total_revenue
+        FROM Ticketsale
+        WHERE price_per_ticket IS NOT NULL;
+    """)
+    row    = cur.fetchone()
+    totals = {
+        "total_sales":   int(row[0]),
+        "total_tickets": int(row[1]),
+        "total_revenue": float(row[2]),
+    }
+
+    cur.close()
+    conn.close()
+
+    def clean(rows):
+        return [{k: float(v) if hasattr(v, "__round__") else v for k, v in r.items()} for r in rows]
+
+    return jsonify({
+        "totals":     totals,
+        "by_movie":   clean(by_movie),
+        "by_theater": clean(by_theater),
+    })
+
+# GET /admin/reports/occupancy: occupancy rates per screening
+@app.route("/admin/reports/occupancy", methods=["GET"])
+def getoccupancyreport():
+    conn = getdbconnection()
+    cur  = conn.cursor()
+
+    cur.execute("""
+        SELECT
+            s.title,
+            s.theater_id,
+            s.screen_id,
+            s.screening_date,
+            s.timeslot,
+            t.max_seats,
+            COALESCE(SUM(ts.num_sold), 0) AS tickets_sold,
+            t.max_seats - COALESCE(SUM(ts.num_sold), 0) AS seats_remaining,
+            ROUND(
+                COALESCE(SUM(ts.num_sold), 0)::NUMERIC / t.max_seats * 100, 1
+            ) AS occupancy_pct
+        FROM Screening s
+        JOIN Theater t ON s.theater_id = t.theater_id
+        LEFT JOIN Ticketsale ts
+               ON ts.title      = s.title
+              AND ts.theater_id = s.theater_id
+              AND ts.screen_id  = s.screen_id
+        GROUP BY s.title, s.theater_id, s.screen_id,
+                 s.screening_date, s.timeslot, t.max_seats
+        ORDER BY s.screening_date, s.timeslot;
+    """)
+
+    rows     = cur.fetchall()
+    colnames = [d[0] for d in cur.description]
+    results  = []
+    for row in rows:
+        d = dict(zip(colnames, row))
+        d["screening_date"] = str(d["screening_date"])
+        d["timeslot"]       = str(d["timeslot"])
+        d["occupancy_pct"]  = float(d["occupancy_pct"] or 0)
+        results.append(d)
+
+    cur.close()
+    conn.close()
+    return jsonify(results)
+
+# ~~~~~~~~~~~~~~~~~~ END: Admin Analytics ~~~~~~~~~~~~~~~~~
 
 if __name__ == "__main__":
     app.run(debug=True)
