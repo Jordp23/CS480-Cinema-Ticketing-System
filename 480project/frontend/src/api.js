@@ -192,3 +192,20 @@ export async function getTickets(email) { // while buyTickets is to make an orde
   return response.json();
 }
 // ****************** END: Tickets ******************
+
+//updates pm
+export async function updatePayment(paymentId, email, paymentinfo) {
+    const response = await fetch(
+      `http://127.0.0.1:5000/payments/${paymentId}?email=${encodeURIComponent(email)}`,
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(paymentinfo),
+      }
+    );
+  
+    return response.json();
+  }
+

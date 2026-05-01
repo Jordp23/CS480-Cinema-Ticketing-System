@@ -4,6 +4,7 @@ import {
   addCreditPayment,
   addDebitPayment,
   deletePayment,
+  updatePayment,
 } from "../api";
 
 function Account() {
@@ -12,6 +13,11 @@ function Account() {
   const [cardNumber, setCardNumber] = useState("");
   const [billingAddress, setBillingAddress] = useState("");
   const [message, setMessage] = useState("");
+
+  const [editingPaymentId, setEditingPaymentId] = useState(null);
+  const [editCardNumber, setEditCardNumber] = useState("");
+  const [editBillingAddress, setEditBillingAddress] = useState("");
+
 
   const email = localStorage.getItem("loggedInEmail");
   const name = localStorage.getItem("loggedInName");
@@ -97,6 +103,55 @@ function Account() {
       .catch(() => setMessage("Could not delete payment method."));
   }
 
+  //starts editing a saved payment method
+  function handleStartEdit(payment) {
+    const onlyNums = (payment.card_number || "").replace(/\D/g, "");
+    const formatted = onlyNums.replace(/(.{4})/g, "$1-").replace(/-$/, "");
+  
+    setEditingPaymentId(payment.payment_id);
+    setEditCardNumber(formatted);
+    setEditBillingAddress(payment.billing_address || "");
+    setMessage("");
+  }
+  
+  //updates pm
+  function handleUpdatePayment(payment) {
+    const cleanCardNumber = editCardNumber.replace(/\D/g, "");
+  
+    if (!cleanCardNumber) {
+      setMessage("Card number is required.");
+      return;
+    }
+  
+    if (cleanCardNumber.length !== 16) {
+      setMessage("Card number must be 16 digits.");
+      return;
+    }
+  
+    if (payment.type === "credit" && !editBillingAddress) {
+      setMessage("Billing address is required for credit cards.");
+      return;
+    }
+  
+    updatePayment(payment.payment_id, email, {
+      type: payment.type,
+      card_number: cleanCardNumber,
+      billing_address: editBillingAddress,
+    })
+      .then((data) => {
+        if (data.error) {
+          setMessage(data.error);
+        } else {
+          setMessage("Payment method updated.");
+          setEditingPaymentId(null);
+          setEditCardNumber("");
+          setEditBillingAddress("");
+          loadPayments();
+        }
+      })
+      .catch(() => setMessage("Could not update payment method."));
+  }
+
   return (
     <div className="page">
       <section className="page-header">
@@ -131,10 +186,10 @@ function Account() {
             value={cardNumber}
             maxLength="19"
             onChange={(e) => {
-                const onlyNums = e.target.value.replace(/\D/g, "");
-                const limited = onlyNums.slice(0, 16);
-                const formatted = limited.replace(/(.{4})/g, "$1-").replace(/-$/, "");
-                setCardNumber(formatted);
+              const onlyNums = e.target.value.replace(/\D/g, "");
+              const limited = onlyNums.slice(0, 16);
+              const formatted = limited.replace(/(.{4})/g, "$1-").replace(/-$/, "");
+              setEditCardNumber(formatted);
             }}
             required
 />
@@ -165,23 +220,66 @@ function Account() {
             <p className="form-note">No payment methods saved yet.</p>
           ) : (
             payments.map((payment) => (
-              <div key={payment.payment_id}>
+                <div key={payment.payment_id}>
                 <p>
                   <strong>{payment.type === "credit" ? "Credit Card" : "Debit Card"}</strong>
                 </p>
-
-                <p>Card Number: {payment.card_number}</p>
-
-                {payment.type === "credit" && (
-                  <p>Billing Address: {payment.billing_address}</p>
+              
+                {editingPaymentId === payment.payment_id ? (
+                  <>
+                    <label>Card Number</label>
+                    <input
+                      type="text"
+                      value={editCardNumber}
+                      maxLength="19"
+                      onChange={(e) => {
+                        const onlyNums = e.target.value.replace(/\D/g, "");
+                        const limited = onlyNums.slice(0, 16);
+                        const formatted = limited.replace(/(.{4})/g, "$1-").replace(/-$/, "");
+                        setEditCardNumber(formatted);
+                      }}
+                    />
+              
+                    {payment.type === "credit" && (
+                      <>
+                        <label>Billing Address</label>
+                        <input
+                          type="text"
+                          value={editBillingAddress}
+                          onChange={(e) => setEditBillingAddress(e.target.value)}
+                        />
+                      </>
+                    )}
+              
+                    <button type="button" onClick={() => handleUpdatePayment(payment)}>
+                      Save
+                    </button>
+              
+                    <button type="button" onClick={() => setEditingPaymentId(null)}>
+                      Cancel
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p>Card Number: {payment.card_number}</p>
+              
+                    {payment.type === "credit" && (
+                      <p>Billing Address: {payment.billing_address}</p>
+                    )}
+                    <div className="payment-actions">
+                    <button type="button" onClick={() => handleStartEdit(payment)}>
+                      Edit
+                    </button>
+              
+                    <button
+                      type="button"
+                      onClick={() => handleDeletePayment(payment.payment_id)}
+                    >
+                      Delete
+                    </button>
+                    </div>
+                  </>
                 )}
-
-                <button
-                  type="button"
-                  onClick={() => handleDeletePayment(payment.payment_id)}
-                >
-                  Delete
-                </button>
               </div>
             ))
           )}

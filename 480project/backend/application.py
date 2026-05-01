@@ -14,7 +14,7 @@ CORS(app)
 def getdbconnection():
     conn = psycopg2.connect(
         host="localhost",
-        port="5432",
+        port="5433",
         dbname="cinema",
         user="postgres",
         password="postgres"
@@ -1200,5 +1200,74 @@ def gettickets():
     return jsonify(results)
 # ~~~~~~~~~~~~~~~~ END: Tickets page ~~~~~~~~~~~~~~~~
 
+#this is to update payment method but only if it belongs to that client
+@app.route("/payments/<int:payment_id>", methods=["PUT"])
+def updatepayment(payment_id):
+    email = request.args.get("email")
+    data = request.get_json()
+
+    card_number = data.get("card_number")
+    billing_address = data.get("billing_address")
+    payment_type = data.get("type")
+
+    if not email:
+        return jsonify({"error": "Client email is required."}), 400
+
+    if not card_number:
+        return jsonify({"error": "Card number is required."}), 400
+
+    conn = getdbconnection()
+    cur = conn.cursor()
+
+    try:
+        #make sure this payment method belongs to this client
+        cur.execute(
+            """
+            SELECT payment_id
+            FROM Paymentmethod
+            WHERE payment_id = %s AND email_address = %s;
+            """,
+            (payment_id, email)
+        )
+
+        if not cur.fetchone():
+            return jsonify({"error": "Payment method not found for this client."}), 404
+
+        if payment_type == "credit":
+            if not billing_address:
+                return jsonify({"error": "Billing address is required for credit cards."}), 400
+
+            cur.execute(
+                """
+                UPDATE Creditcard
+                SET card_number = %s, billing_address = %s
+                WHERE payment_id = %s;
+                """,
+                (card_number, billing_address, payment_id)
+            )
+
+        elif payment_type == "debit":
+            cur.execute(
+                """
+                UPDATE Debitcard
+                SET card_number = %s
+                WHERE payment_id = %s;
+                """,
+                (card_number, payment_id)
+            )
+
+        else:
+            return jsonify({"error": "Invalid payment type."}), 400
+
+        conn.commit()
+        return jsonify({"message": "payment method updated"})
+
+    except Exception as e:
+        conn.rollback()
+        return jsonify({"error": str(e)}), 400
+
+    finally:
+        cur.close()
+        conn.close()
 if __name__ == "__main__":
     app.run(debug=True)
