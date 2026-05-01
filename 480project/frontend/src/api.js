@@ -1,9 +1,9 @@
 // const API_URL = import.meta.env.VITE_API_URL;
 
-export async function getMovies() {
-  const response = await fetch(`http://127.0.0.1:5000/movies`);
-  return response.json();
-}
+// export async function getMovies() {
+//   const response = await fetch(`http://127.0.0.1:5000/movies`);
+//   return response.json();
+// }
 
 //Hheres that layer that prepares a json object for the application layer (so the flask + sql stuff)
 export async function createClient(clientinfo) {
@@ -145,3 +145,19 @@ export async function getAnalytics() {
   return response.json();
 }
 
+// ****************** BEGIN: Movie page ******************
+export async function getMovies() {
+  const response = await fetch(`http://127.0.0.1:5000/movies`);
+  return response.json();
+}
+
+export async function getMovie(title) {
+  const response = await fetch(`http://127.0.0.1:5000/movies/${encodeURIComponent(title)}`);
+  return response.json();
+}
+
+export async function searchMovies(query) {
+  const response = await fetch(`http://127.0.0.1:5000/movies/search?q=${encodeURIComponent(query)}`);
+  return response.json();
+}
+// ****************** END: Movie page ******************

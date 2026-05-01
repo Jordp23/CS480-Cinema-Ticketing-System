@@ -14,39 +14,39 @@ CORS(app)
 def getdbconnection():
     conn = psycopg2.connect(
         host="localhost",
-        port="5433",
+        port="5432",
         dbname="cinema",
         user="postgres",
         password="postgres"
     )
     return conn
 
+# ***************** UPDATED BY JORD *****************
+# # cursor object to run sql commands and return all the rows from that query for movies (list of tuples)
+# @app.route("/movies", methods=["GET"])
+# def getmovies():
+#     conn = getdbconnection()
+#     cur = conn.cursor()
 
-# cursor object to run sql commands and return all the rows from that query for movies (list of tuples)
-@app.route("/movies", methods=["GET"])
-def getmovies():
-    conn = getdbconnection()
-    cur = conn.cursor()
+#     cur.execute("SELECT * FROM Movie;")
+#     rows = cur.fetchall()
 
-    cur.execute("SELECT * FROM Movie;")
-    rows = cur.fetchall()
+#     # movie names (column names)
+#     colnames = [desc[0] for desc in cur.description]
 
-    # movie names (column names)
-    colnames = [desc[0] for desc in cur.description]
+#     # here we're making the rows into dicts so we prepare them for a jsonify function. react does better this way
+#     results = []
+#     for row in rows:
+#         rowdict = {}
+#         for i in range(len(colnames)):
+#             rowdict[colnames[i]] = row[i]
+#         results.append(rowdict)
 
-    # here we're making the rows into dicts so we prepare them for a jsonify function. react does better this way
-    results = []
-    for row in rows:
-        rowdict = {}
-        for i in range(len(colnames)):
-            rowdict[colnames[i]] = row[i]
-        results.append(rowdict)
+#     cur.close()
+#     conn.close()
 
-    cur.close()
-    conn.close()
-
-    return jsonify(results)
-
+#     return jsonify(results)
+# ***************** UPDATED BY JORD *****************
 
 # first post request! so this is for registering clients and posting their entry onto the db 
 @app.route("/clients", methods=["POST"])
@@ -866,6 +866,110 @@ def getanalytics():
         "by_movie":   clean(by_movie),
         "by_theater": clean(by_theater),
     })
+
+# ++++++++++++++++++ MY TURN DAMN IT!!! ++++++++++++++++++
+# time for jord to get on board
+# TODO: update Route: GET 
+
+@app.route("/movies", methods=["GET"])
+def getmovies():
+    conn = getdbconnection()
+    cur = conn.cursor()
+
+    # pull all relevant information regarding those involved in the museum
+    cur.execute("""
+        SELECT
+            m.title,
+            TO_CHAR(m.release_date, 'Month DD, YYYY') as date,
+            m.runtime,
+            m.original_language,
+            m.major_studio,
+            COALESCE(json_agg(DISTINCT jsonb_build_object('name', a.name, 'character', a.character_name)) FILTER (WHERE a.name IS NOT NULL), '[]') AS actors,
+            COALESCE(json_agg(DISTINCT d.name) FILTER (WHERE d.name IS NOT NULL), '[]') AS directors,
+            COALESCE(json_agg(DISTINCT p.name) FILTER (WHERE p.name IS NOT NULL), '[]') AS producers,
+            COALESCE(json_agg(DISTINCT s.name) FILTER (WHERE s.name IS NOT NULL), '[]') AS writers,
+            COALESCE(json_agg(DISTINCT ml.language_name) FILTER (WHERE ml.language_name IS NOT NULL), '[]') AS languages
+        FROM Movie m
+        LEFT JOIN StarsIn a ON m.title = a.title
+        LEFT JOIN Directed d ON m.title = d.title
+        LEFT JOIN Produced p ON m.title = p.title
+        LEFT JOIN Scripted s ON m.title = s.title
+        LEFT JOIN MovieLanguage ml ON m.title = ml.title
+        GROUP BY m.title, date, m.runtime, m.original_language, m.major_studio
+    """)
+
+    rows = cur.fetchall()
+    colnames = [desc[0] for desc in cur.description]
+    results = [{colnames[i]: row[i] for i in range(len(colnames))} for row in rows]
+
+    cur.close()
+    conn.close()
+    return jsonify(results)
+
+# for when the application wants to look up a specific movie, info strictly in the relation "movie"
+@app.route("/movies/search", methods=["GET"])
+def searchmovies():
+    query = request.args.get("q", "").strip()
+    if not query:
+        return jsonify([])
+
+    conn = getdbconnection()
+    cur = conn.cursor()
+
+    cur.execute("""
+        SELECT title, release_date, runtime, original_language, major_studio
+        FROM Movie
+        WHERE LOWER(title) LIKE %s
+        ORDER BY title
+    """, (f"%{query.lower()}%",))
+
+    rows = cur.fetchall()
+    colnames = [desc[0] for desc in cur.description]
+    results = [{colnames[i]: row[i] for i in range(len(colnames))} for row in rows]
+
+    cur.close()
+    conn.close()
+    return jsonify(results)
+
+# similar execution for the previous route, but this is for a specified movie
+@app.route("/movies/<title>", methods=["GET"])
+def getmovie(title):
+    conn = getdbconnection()
+    cur = conn.cursor()
+
+    cur.execute("""
+        SELECT
+            m.title,
+            TO_CHAR(m.release_date, 'MM'),
+            m.runtime,
+            m.original_language,
+            m.major_studio,
+            COALESCE(json_agg(DISTINCT jsonb_build_object('name', a.name, 'character', a.character_name)) FILTER (WHERE a.name IS NOT NULL), '[]') AS actors,
+            COALESCE(json_agg(DISTINCT d.name) FILTER (WHERE d.name IS NOT NULL), '[]') AS directors,
+            COALESCE(json_agg(DISTINCT p.name) FILTER (WHERE p.name IS NOT NULL), '[]') AS producers,
+            COALESCE(json_agg(DISTINCT s.name) FILTER (WHERE s.name IS NOT NULL), '[]') AS writers,
+            COALESCE(json_agg(DISTINCT ml.language_name) FILTER (WHERE ml.language_name IS NOT NULL), '[]') AS languages
+        FROM Movie m
+        LEFT JOIN StarsIn a ON m.title = a.title
+        LEFT JOIN Directed d ON m.title = d.title
+        LEFT JOIN Produced p ON m.title = p.title
+        LEFT JOIN Scripted s ON m.title = s.title
+        LEFT JOIN MovieLanguage ml ON m.title = ml.title
+        WHERE m.title = %s
+        GROUP BY m.title, m.release_date, m.runtime, m.original_language, m.major_studio
+    """, (title,))
+
+    row = cur.fetchone()
+    if not row:
+        return jsonify({"error": "Movie not found"}), 404
+
+    colnames = [desc[0] for desc in cur.description]
+    result = {colnames[i]: row[i] for i in range(len(colnames))}
+
+    cur.close()
+    conn.close()
+    return jsonify(result)
+
 
 if __name__ == "__main__":
     app.run(debug=True)
