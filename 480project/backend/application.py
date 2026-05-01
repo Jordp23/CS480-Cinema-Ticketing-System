@@ -1151,5 +1151,54 @@ def getperson(name):
     return jsonify(person)
 # ~~~~~~~~~~~~~~~~~~ END: Movie Stars ~~~~~~~~~~~~~~~~~~
 
+# ~~~~~~~~~~~~~~~~ BEGIN: Tickets page ~~~~~~~~~~~~~~~~
+# GET /tickets?email=<email>: fetch all ticket purchases for a client
+@app.route("/tickets", methods=["GET"])
+def gettickets():
+    email = request.args.get("email")
+    if not email:
+        return jsonify({"error": "email is required"}), 400
+
+    conn = getdbconnection()
+    cur  = conn.cursor()
+
+    cur.execute("""
+        SELECT
+            ts.order_id,
+            ts.title,
+            ts.theater_id,
+            ts.screen_id,
+            ts.num_sold,
+            ts.price_per_ticket,
+            ROUND(ts.num_sold * ts.price_per_ticket, 2) AS total_price,
+            ts.sale_timestamp,
+            s.screening_date,
+            s.timeslot
+        FROM Ticketsale ts
+        LEFT JOIN Screening s
+               ON s.title      = ts.title
+              AND s.theater_id = ts.theater_id
+              AND s.screen_id  = ts.screen_id
+        WHERE ts.email_address = %s
+        ORDER BY ts.sale_timestamp DESC;
+    """, (email,))
+
+    rows     = cur.fetchall()
+    colnames = [d[0] for d in cur.description]
+    results  = []
+    for row in rows:
+        d = dict(zip(colnames, row))
+        d["sale_timestamp"]  = str(d["sale_timestamp"])
+        d["screening_date"]  = str(d["screening_date"]) if d["screening_date"] else None
+        d["timeslot"]        = str(d["timeslot"]) if d["timeslot"] else None
+        d["price_per_ticket"] = float(d["price_per_ticket"]) if d["price_per_ticket"] else None
+        d["total_price"]      = float(d["total_price"]) if d["total_price"] else None
+        results.append(d)
+
+    cur.close()
+    conn.close()
+    return jsonify(results)
+# ~~~~~~~~~~~~~~~~ END: Tickets page ~~~~~~~~~~~~~~~~
+
 if __name__ == "__main__":
     app.run(debug=True)

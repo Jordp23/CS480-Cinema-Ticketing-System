@@ -28,11 +28,13 @@ function Router() {
       <h2>BlueMuse</h2>
 
       <div>
-        <NavLink to="/">{ isAdmin ? "Dashboard" : "Home" }</NavLink>
+        {/* <NavLink to="/">{ isAdmin ? "Dashboard" : "Home" }</NavLink> */}
 
         {/* client-only pages */}
         {!isAdmin && (
           <>
+            <NavLink to="/">{ "Home" }</NavLink>
+            <NavLink to="/stars">Stars</NavLink>
             <NavLink to="/movies">Movies</NavLink>
             <NavLink to="/screenings">Screenings</NavLink>
             <NavLink to="/theaters">Theaters</NavLink>
@@ -49,16 +51,17 @@ function Router() {
             <NavLink to="/theaters">Theaters</NavLink>
             <NavLink to="/movies">Movies</NavLink>
             <NavLink to="/stars">Stars</NavLink>
+            <NavLink to="/">{ "Dashboard" }</NavLink>
           </>
         )}
 
         {/* auth section */}
         {name ? (
           <>
-            {!isAdmin && <NavLink to="/account">Account</NavLink>}
             <span className={`nav-badge ${isAdmin ? "nav-badge--admin" : "nav-badge--client"}`}>
-              {isAdmin ? "🔐" : "👤"} {name}
+              {isAdmin ? "🔐" : "👤 Logged in as"} {name}
             </span>
+            {!isAdmin && <NavLink to="/account">Account</NavLink>}
             <button className="logout-btn" onClick={handleLogout}>Logout</button>
           </>
         ) : (

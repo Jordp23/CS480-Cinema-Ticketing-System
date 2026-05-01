@@ -185,3 +185,10 @@ export async function getPerson(name) {
   return response.json();
 }
 // ****************** END: Movie Stars ******************
+
+// ****************** BEGIN: Tickets ******************
+export async function getTickets(email) { // while buyTickets is to make an order, this is to retrieve those ticket orders for the Tickets page
+  const response = await fetch(`http://127.0.0.1:5000/tickets?email=${encodeURIComponent(email)}`);
+  return response.json();
+}
+// ****************** END: Tickets ******************
