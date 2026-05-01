@@ -1081,5 +1081,75 @@ def getoccupancyreport():
 
 # ~~~~~~~~~~~~~~~~~~ END: Admin Analytics ~~~~~~~~~~~~~~~~~
 
+# ~~~~~~~~~~~~~~~~~~ BEGIN: Movie Stars ~~~~~~~~~~~~~~~~~~
+# GET /persons: list all persons
+@app.route("/persons", methods=["GET"])
+def getpersons():
+    conn = getdbconnection()
+    cur  = conn.cursor()
+
+    cur.execute("""
+        SELECT name, birthday, biography
+        FROM Person
+        ORDER BY name;
+    """)
+
+    rows     = cur.fetchall()
+    colnames = [d[0] for d in cur.description]
+    results  = []
+    for row in rows:
+        d = dict(zip(colnames, row))
+        d["birthday"] = str(d["birthday"])
+        results.append(d)
+
+    cur.close()
+    conn.close()
+    return jsonify(results)
+
+
+# GET /persons/<name>: full profile with roles and awards
+@app.route("/persons/<name>", methods=["GET"])
+def getperson(name):
+    conn = getdbconnection()
+    cur  = conn.cursor()
+
+    # base info
+    cur.execute("SELECT name, birthday, biography FROM Person WHERE name = %s", (name,))
+    row = cur.fetchone()
+    if not row:
+        return jsonify({"error": "Person not found"}), 404
+
+    person = {"name": row[0], "birthday": str(row[1]), "biography": row[2]}
+
+    # roles across movies
+    cur.execute("SELECT title FROM Directed WHERE name = %s", (name,))
+    person["directed"] = [r[0] for r in cur.fetchall()]
+
+    cur.execute("SELECT title FROM Scripted WHERE name = %s", (name,))
+    person["written"] = [r[0] for r in cur.fetchall()]
+
+    cur.execute("SELECT title FROM Produced WHERE name = %s", (name,))
+    person["produced"] = [r[0] for r in cur.fetchall()]
+
+    cur.execute("SELECT title, character_name FROM StarsIn WHERE name = %s", (name,))
+    person["acted_in"] = [{"title": r[0], "character": r[1]} for r in cur.fetchall()]
+
+    # awards
+    cur.execute("""
+        SELECT award_name, year, role, title
+        FROM Award
+        WHERE name = %s
+        ORDER BY year DESC
+    """, (name,))
+    person["awards"] = [
+        {"award": r[0], "year": r[1], "role": r[2], "title": r[3]}
+        for r in cur.fetchall()
+    ]
+
+    cur.close()
+    conn.close()
+    return jsonify(person)
+# ~~~~~~~~~~~~~~~~~~ END: Movie Stars ~~~~~~~~~~~~~~~~~~
+
 if __name__ == "__main__":
     app.run(debug=True)

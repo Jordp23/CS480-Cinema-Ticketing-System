@@ -28,7 +28,7 @@ function Router() {
       <h2>BlueMuse</h2>
 
       <div>
-        <NavLink to="/">Home</NavLink>
+        <NavLink to="/">{ isAdmin ? "Dashboard" : "Home" }</NavLink>
 
         {/* client-only pages */}
         {!isAdmin && (
@@ -48,6 +48,7 @@ function Router() {
             <NavLink to="/admin/analytics">Analytics</NavLink>
             <NavLink to="/theaters">Theaters</NavLink>
             <NavLink to="/movies">Movies</NavLink>
+            <NavLink to="/stars">Stars</NavLink>
           </>
         )}
 

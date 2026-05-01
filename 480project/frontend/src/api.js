@@ -173,3 +173,15 @@ export async function getOccupancyReport() {
   return response.json();
 }
 // ****************** END: Admin Analytics ******************
+
+// ****************** BEGIN: Movie Stars ******************
+export async function getPersons() {
+  const response = await fetch(`http://127.0.0.1:5000/persons`);
+  return response.json();
+}
+
+export async function getPerson(name) {
+  const response = await fetch(`http://127.0.0.1:5000/persons/${encodeURIComponent(name)}`);
+  return response.json();
+}
+// ****************** END: Movie Stars ******************
