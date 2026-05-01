@@ -1,13 +1,13 @@
-const API_URL = import.meta.env.VITE_API_URL;
+// const API_URL = import.meta.env.VITE_API_URL;
 
 export async function getMovies() {
-  const response = await fetch(`${API_URL}/movies`);
+  const response = await fetch(`http://127.0.0.1:5000/movies`);
   return response.json();
 }
 
 //Hheres that layer that prepares a json object for the application layer (so the flask + sql stuff)
 export async function createClient(clientinfo) {
-  const response = await fetch(`${API_URL}/clients`, {
+  const response = await fetch(`http://127.0.0.1:5000/clients`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -20,7 +20,7 @@ export async function createClient(clientinfo) {
 
 //this is to login i didnt know they needed a pass...lol
 export async function loginClient(logininfo) {
-  const response = await fetch(`${API_URL}/login/client`, {
+  const response = await fetch(`http://127.0.0.1:5000/login/client`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -32,7 +32,7 @@ export async function loginClient(logininfo) {
 }
 
 export async function loginAdmin(logininfo) {
-  const response = await fetch(`${API_URL}/login/admin`, {
+  const response = await fetch(`http://127.0.0.1:5000/login/admin`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -45,13 +45,13 @@ export async function loginAdmin(logininfo) {
 
 //this is to getch all the paymenet methods BASED on the client
 export async function getClientPayments(email) {
-    const response = await fetch(`${API_URL}/clients/${email}/payments`);
+    const response = await fetch(`http://127.0.0.1:5000/clients/${email}/payments`);
     return response.json();
   }
   
   //add cred card for client
   export async function addCreditPayment(email, paymentinfo) {
-    const response = await fetch(`${API_URL}/clients/${email}/payments/credit`, {
+    const response = await fetch(`http://127.0.0.1:5000/clients/${email}/payments/credit`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -64,7 +64,7 @@ export async function getClientPayments(email) {
   
    //add deb card for client
   export async function addDebitPayment(email, paymentinfo) {
-    const response = await fetch(`${API_URL}/clients/${email}/payments/debit`, {
+    const response = await fetch(`http://127.0.0.1:5000/clients/${email}/payments/debit`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -78,7 +78,7 @@ export async function getClientPayments(email) {
   //deletes pm
   export async function deletePayment(paymentId, email) {
     const response = await fetch(
-      `${API_URL}/payments/${paymentId}?email=${encodeURIComponent(email)}`,
+      `http://127.0.0.1:5000/payments/${paymentId}?email=${encodeURIComponent(email)}`,
       {
         method: "DELETE",
       }
@@ -89,13 +89,13 @@ export async function getClientPayments(email) {
 
 // gets Theaters 
 export async function getTheaters() {
-  const response = await fetch(`${API_URL}/theaters`);
+  const response = await fetch(`http://127.0.0.1:5000/theaters`);
   return response.json();
 }
  
 // gets Screenings
 export async function getScreenings() {
-  const response = await fetch(`${API_URL}/screenings`);
+  const response = await fetch(`http://127.0.0.1:5000/screenings`);
   return response.json();
 }
  
@@ -106,7 +106,7 @@ export async function searchScreenings(searchparams = {}) {
   if (searchparams.date)       params.append("date",       searchparams.date);
   if (searchparams.time_after) params.append("time_after", searchparams.time_after);
  
-  const response = await fetch(`${API_URL}/screenings/search?${params.toString()}`);
+  const response = await fetch(`http://127.0.0.1:5000/screenings/search?${params.toString()}`);
   return response.json();
 }
  
@@ -114,7 +114,7 @@ export async function searchScreenings(searchparams = {}) {
 // Ticket booking
 // ticketinfo: { title, theater_id, screen_id, num_tickets, payment_id?, email_address? }
 export async function buyTickets(ticketinfo) {
-  const response = await fetch(`${API_URL}/tickets`, {
+  const response = await fetch(`http://127.0.0.1:5000/tickets`, {
     method:  "POST",
     headers: { "Content-Type": "application/json" },
     body:    JSON.stringify(ticketinfo),
@@ -127,7 +127,7 @@ export async function buyTickets(ticketinfo) {
 
 // screeninginfo: { title, theater_id, screening_date, timeslot }
 export async function createScreening(screeninginfo) {
-  const response = await fetch(`${API_URL}/admin/screenings`, {
+  const response = await fetch(`http://127.0.0.1:5000/admin/screenings`, {
     method:  "POST",
     headers: { "Content-Type": "application/json" },
     body:    JSON.stringify(screeninginfo),
@@ -136,12 +136,12 @@ export async function createScreening(screeninginfo) {
 }
 
 export async function getScreeningsCapacity() {
-  const response = await fetch(`${API_URL}/admin/screenings/capacity`);
+  const response = await fetch(`http://127.0.0.1:5000/admin/screenings/capacity`);
   return response.json();
 }
 
 export async function getAnalytics() {
-  const response = await fetch(`${API_URL}/admin/analytics`);
+  const response = await fetch(`http://127.0.0.1:5000/admin/analytics`);
   return response.json();
 }
 

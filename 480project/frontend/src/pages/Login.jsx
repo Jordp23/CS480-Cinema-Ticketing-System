@@ -177,6 +177,16 @@ function Login() {
     </div>
   );
 
+  function saveLogin(name, email, role) {
+    localStorage.removeItem("loggedInName");
+    localStorage.removeItem("loggedInEmail");
+    localStorage.removeItem("loggedInRole");
+
+    localStorage.setItem("loggedInName", name);
+    localStorage.setItem("loggedInEmail", email);
+    localStorage.setItem("loggedInRole", role);
+  }
+
   //this is to create the user profile- it sends the form data to createClient() in api.js
   //api.js sends a POST request to the Flask /clients route in application.py
   //application.py reads the JSON, then runs the SQL INSERT into the Client table
@@ -196,9 +206,7 @@ function Login() {
         if (data.error) {
           setRegisterMessage(data.error);
         } else {
-          localStorage.setItem("loggedInName", name);
-          localStorage.setItem("loggedInEmail", email);
-          localStorage.setItem("loggedInRole", "client");
+          saveLogin(name, email, "client");
           window.location.href = "/";
         }
       })
@@ -218,9 +226,7 @@ function Login() {
           setClientMessage(data.error);
           setAdminMessage("");
         } else {
-          localStorage.setItem("loggedInName", data.name);
-          localStorage.setItem("loggedInEmail", data.email);
-          localStorage.setItem("loggedInRole", data.role);
+          saveLogin(data.name, data.email, data.role);
           window.location.href = "/";
         }
       })
@@ -240,9 +246,7 @@ function Login() {
           setAdminMessage(data.error);
           setClientMessage("");
         } else {
-          localStorage.setItem("loggedInName", data.name);
-          localStorage.setItem("loggedInEmail", data.email);
-          localStorage.setItem("loggedInRole", data.role);
+          saveLogin(data.name, data.email, data.role);
           window.location.href = "/";
         }
       })
