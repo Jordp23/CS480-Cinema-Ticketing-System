@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { searchScreenings, getScreenings, getClientPayments, buyTickets } from "../api";
+import { searchScreenings, getScreenings, getClientPayments, buyTickets, getRewards } from "../api";
 
 // ── helpers ───────────────────────────────────────────────────
 
@@ -24,8 +24,9 @@ function seatBarColor(pct) {
 // ── sub-components ────────────────────────────────────────────
 
 function SeatBar({ sold, total }) {
-  const pct   = Math.round((sold / total) * 100);
+  const pct = Math.round((sold / total) * 100);
   const color = seatBarColor(pct);
+
   return (
     <div className="seat-bar">
       <div className="seat-bar-info">
@@ -68,7 +69,7 @@ function ScreeningCard({ screening, onBook }) {
 
       {(is_3d || has_sound) && (
         <div className="pill-row">
-          {is_3d     && <span className="pill">3D</span>}
+          {is_3d && <span className="pill">3D</span>}
           {has_sound && <span className="pill">Fancy Sound</span>}
         </div>
       )}
@@ -89,33 +90,59 @@ function ScreeningCard({ screening, onBook }) {
 // ── booking modal ─────────────────────────────────────────────
 
 function BookingModal({ screening, email, onClose, onSuccess }) {
-  const [payments,   setPayments]   = useState([]);
-  const [paymentId,  setPaymentId]  = useState("");
+  const [payments, setPayments] = useState([]);
+  const [paymentId, setPaymentId] = useState("");
   const [numTickets, setNumTickets] = useState(1);
-  const [loading,    setLoading]    = useState(false);
-  const [error,      setError]      = useState(null);
-  const [confirmed,  setConfirmed]  = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [confirmed, setConfirmed] = useState(null);
 
-  const { title, theater_id, screen_id, screening_date, timeslot, available_seats, price, is_3d, has_sound } = screening;
+  const [rewardsInfo, setRewardsInfo] = useState(null);
+  const [useReward, setUseReward] = useState(false);
+
+  const {
+    title,
+    theater_id,
+    screen_id,
+    screening_date,
+    timeslot,
+    available_seats,
+    price,
+    is_3d,
+    has_sound,
+  } = screening;
 
   useEffect(() => {
     if (email) {
       getClientPayments(email).then(data => setPayments(Array.isArray(data) ? data : []));
+
+      getRewards(email).then(data => {
+        if (!data.error) {
+          setRewardsInfo(data);
+        }
+      });
     }
   }, [email]);
 
-  const totalPrice = (price * numTickets).toFixed(2);
+  const rewardDiscount = useReward && rewardsInfo?.free_tickets > 0 ? price : 0;
+  const totalPrice = Math.max(0, price * numTickets - rewardDiscount).toFixed(2);
 
   async function handleSubmit() {
     setLoading(true);
     setError(null);
+
     const result = await buyTickets({
-      title, theater_id, screen_id,
-      num_tickets:   numTickets,
+      title,
+      theater_id,
+      screen_id,
+      num_tickets: numTickets,
       email_address: email || null,
-      payment_id:    paymentId ? Number(paymentId) : null,
+      payment_id: paymentId ? Number(paymentId) : null,
+      use_reward: useReward,
     });
+
     setLoading(false);
+
     if (result.error) {
       setError(result.error);
     } else {
@@ -137,16 +164,26 @@ function BookingModal({ screening, email, onClose, onSuccess }) {
               <strong>{title}</strong>
             </p>
           </div>
+
           <div className="price-summary">
             <div className="price-summary-row">
               <span>Per ticket</span>
               <span>${confirmed.price_per_ticket}</span>
             </div>
+
+            {confirmed.used_reward && (
+              <div className="price-summary-row">
+                <span>Reward used</span>
+                <span>1 free ticket</span>
+              </div>
+            )}
+
             <div className="price-summary-total">
               <span className="label">Total paid</span>
               <span className="value">${confirmed.total_price}</span>
             </div>
           </div>
+
           <button className="btn-primary" onClick={onClose}>Done</button>
         </div>
       </div>
@@ -165,9 +202,10 @@ function BookingModal({ screening, email, onClose, onSuccess }) {
           <p className="modal-subtitle">
             {fmtDate(screening_date)} · {fmt12hr(timeslot)} · Theater #{theater_id}
           </p>
+
           {(is_3d || has_sound) && (
             <div className="pill-row" style={{ marginTop: "10px" }}>
-              {is_3d     && <span className="pill">3D</span>}
+              {is_3d && <span className="pill">3D</span>}
               {has_sound && <span className="pill">Fancy Sound</span>}
             </div>
           )}
@@ -181,7 +219,9 @@ function BookingModal({ screening, email, onClose, onSuccess }) {
             min={1}
             max={available_seats}
             value={numTickets}
-            onChange={e => setNumTickets(Math.max(1, Math.min(Number(e.target.value), available_seats)))}
+            onChange={e => {
+              setNumTickets(Math.max(1, Math.min(Number(e.target.value), available_seats)));
+            }}
           />
         </div>
 
@@ -206,12 +246,42 @@ function BookingModal({ screening, email, onClose, onSuccess }) {
           <p className="modal-guest-note">Buying as guest — no login required.</p>
         )}
 
+        {/* rewards */}
+        {email && rewardsInfo && rewardsInfo.rewards_program && (
+          <div className="modal-field">
+            <label>Rewards</label>
+
+            {rewardsInfo.free_tickets > 0 ? (
+              <label className="checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={useReward}
+                  onChange={e => setUseReward(e.target.checked)}
+                />
+                Use 1 free ticket
+              </label>
+            ) : (
+              <p className="modal-no-payment">
+                {rewardsInfo.progress}/10 toward your next free ticket.
+              </p>
+            )}
+          </div>
+        )}
+
         {/* price summary */}
         <div className="price-summary">
           <div className="price-summary-row">
             <span>${price} × {numTickets}</span>
-            <span>${totalPrice}</span>
+            <span>${(price * numTickets).toFixed(2)}</span>
           </div>
+
+          {useReward && (
+            <div className="price-summary-row">
+              <span>Reward discount</span>
+              <span>-${price}</span>
+            </div>
+          )}
+
           <div className="price-summary-total">
             <span className="label">Total</span>
             <span className="value">${totalPrice}</span>
@@ -236,10 +306,10 @@ function BookingModal({ screening, email, onClose, onSuccess }) {
 
 export default function Screenings() {
   const [screenings, setScreenings] = useState([]);
-  const [loading,    setLoading]    = useState(true);
-  const [error,      setError]      = useState(null);
-  const [selected,   setSelected]   = useState(null);
-  const [search,     setSearch]     = useState({ title: "", date: "", time_after: "" });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [selected, setSelected] = useState(null);
+  const [search, setSearch] = useState({ title: "", date: "", time_after: "" });
 
   // use the same key Login.jsx saves
   const email = localStorage.getItem("loggedInEmail") || null;
@@ -248,6 +318,7 @@ export default function Screenings() {
     setLoading(true);
     setError(null);
     const hasSearch = params.title || params.date || params.time_after;
+
     (hasSearch ? searchScreenings(params) : getScreenings())
       .then(data => {
         if (data.error) throw new Error(data.error);
@@ -257,7 +328,9 @@ export default function Screenings() {
       .finally(() => setLoading(false));
   }
 
-  useEffect(() => { fetchScreenings(); }, []);
+  useEffect(() => {
+    fetchScreenings();
+  }, []);
 
   function handleSearch(e) {
     e.preventDefault();
@@ -288,6 +361,7 @@ export default function Screenings() {
               placeholder="e.g. Howl's Moving Castle"
             />
           </div>
+
           <div className="search-field">
             <label>Date</label>
             <input
@@ -296,6 +370,7 @@ export default function Screenings() {
               onChange={e => setSearch(s => ({ ...s, date: e.target.value }))}
             />
           </div>
+
           <div className="search-field">
             <label>After</label>
             <input
@@ -304,6 +379,7 @@ export default function Screenings() {
               onChange={e => setSearch(s => ({ ...s, time_after: e.target.value }))}
             />
           </div>
+
           <div className="search-actions">
             <button type="submit" className="btn-primary">Search</button>
             <button type="button" className="btn-outline" onClick={handleReset}>Reset</button>
@@ -311,11 +387,13 @@ export default function Screenings() {
         </form>
 
         {!loading && !error && (
-          <p className="results-count">{screenings.length} screening{screenings.length !== 1 ? "s" : ""} found</p>
+          <p className="results-count">
+            {screenings.length} screening{screenings.length !== 1 ? "s" : ""} found
+          </p>
         )}
 
         {loading && <p className="loading-text">Loading screenings…</p>}
-        {error   && <div className="alert-error">{error}</div>}
+        {error && <div className="alert-error">{error}</div>}
 
         {!loading && !error && (
           <div className="screening-grid">
@@ -326,6 +404,7 @@ export default function Screenings() {
                 onBook={setSelected}
               />
             ))}
+
             {screenings.length === 0 && (
               <p className="empty-text" style={{ gridColumn: "1/-1" }}>
                 No screenings match your search.

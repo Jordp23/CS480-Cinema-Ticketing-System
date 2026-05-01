@@ -209,3 +209,8 @@ export async function updatePayment(paymentId, email, paymentinfo) {
     return response.json();
   }
 
+//gets rewards progress for logged in client
+export async function getRewards(email) {
+  const response = await fetch(`http://127.0.0.1:5000/clients/${email}/rewards`);
+  return response.json();
+}

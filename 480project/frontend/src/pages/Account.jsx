@@ -5,6 +5,7 @@ import {
   addDebitPayment,
   deletePayment,
   updatePayment,
+  getRewards,
 } from "../api";
 
 function Account() {
@@ -13,11 +14,11 @@ function Account() {
   const [cardNumber, setCardNumber] = useState("");
   const [billingAddress, setBillingAddress] = useState("");
   const [message, setMessage] = useState("");
+  const [rewardsInfo, setRewardsInfo] = useState(null);
 
   const [editingPaymentId, setEditingPaymentId] = useState(null);
   const [editCardNumber, setEditCardNumber] = useState("");
   const [editBillingAddress, setEditBillingAddress] = useState("");
-
 
   const email = localStorage.getItem("loggedInEmail");
   const name = localStorage.getItem("loggedInName");
@@ -25,6 +26,7 @@ function Account() {
 
   useEffect(() => {
     loadPayments();
+    loadRewards();
   }, []);
 
   //this getsf the payment methods for whoever is logged in
@@ -45,20 +47,36 @@ function Account() {
       .catch(() => setMessage("Could not load payment methods."));
   }
 
+  //this loads rewards progress for whoever is logged in
+  function loadRewards() {
+    if (!email || role !== "client") {
+      return;
+    }
+
+    getRewards(email)
+      .then((data) => {
+        if (!data.error) {
+          setRewardsInfo(data);
+        }
+      })
+      .catch(() => console.log("Could not load rewards."));
+  }
+
   //adding either a debit or credit card
   function handleAddPayment(e) {
     e.preventDefault();
 
     const cleanCardNumber = cardNumber.replace(/\D/g, "");
 
-        if (!cleanCardNumber) {
-        setMessage("Card number is required.");
-        return;
-        }
-        if (cleanCardNumber.length !== 16) {
-        setMessage("Card number must be 16 digits.");
-        return;
-        }
+    if (!cleanCardNumber) {
+      setMessage("Card number is required.");
+      return;
+    }
+
+    if (cleanCardNumber.length !== 16) {
+      setMessage("Card number must be 16 digits.");
+      return;
+    }
 
     if (cardType === "credit" && !billingAddress) {
       setMessage("Billing address is required for credit cards.");
@@ -107,32 +125,32 @@ function Account() {
   function handleStartEdit(payment) {
     const onlyNums = (payment.card_number || "").replace(/\D/g, "");
     const formatted = onlyNums.replace(/(.{4})/g, "$1-").replace(/-$/, "");
-  
+
     setEditingPaymentId(payment.payment_id);
     setEditCardNumber(formatted);
     setEditBillingAddress(payment.billing_address || "");
     setMessage("");
   }
-  
+
   //updates pm
   function handleUpdatePayment(payment) {
     const cleanCardNumber = editCardNumber.replace(/\D/g, "");
-  
+
     if (!cleanCardNumber) {
       setMessage("Card number is required.");
       return;
     }
-  
+
     if (cleanCardNumber.length !== 16) {
       setMessage("Card number must be 16 digits.");
       return;
     }
-  
+
     if (payment.type === "credit" && !editBillingAddress) {
       setMessage("Billing address is required for credit cards.");
       return;
     }
-  
+
     updatePayment(payment.payment_id, email, {
       type: payment.type,
       card_number: cleanCardNumber,
@@ -158,6 +176,19 @@ function Account() {
         <h1>My Account</h1>
         <p>Manage your saved payment methods, {name || "bestie"}.</p>
       </section>
+
+      <section className="rewards-mini-card">
+  <h2>Rewards</h2>
+
+  {rewardsInfo && rewardsInfo.rewards_program ? (
+    <>
+      <p>{rewardsInfo.progress}/10 toward your next free ticket</p>
+      <p>Free tickets available: {rewardsInfo.free_tickets}</p>
+    </>
+  ) : (
+    <p>You are not enrolled in BlueMuse Rewards yet.</p>
+  )}
+</section>
 
       <section className="login-grid">
         <form className="form-card" onSubmit={handleAddPayment}>
@@ -189,10 +220,10 @@ function Account() {
               const onlyNums = e.target.value.replace(/\D/g, "");
               const limited = onlyNums.slice(0, 16);
               const formatted = limited.replace(/(.{4})/g, "$1-").replace(/-$/, "");
-              setEditCardNumber(formatted);
+              setCardNumber(formatted);
             }}
             required
-/>
+          />
 
           {cardType === "credit" && (
             <>
@@ -220,11 +251,11 @@ function Account() {
             <p className="form-note">No payment methods saved yet.</p>
           ) : (
             payments.map((payment) => (
-                <div key={payment.payment_id}>
+              <div key={payment.payment_id}>
                 <p>
                   <strong>{payment.type === "credit" ? "Credit Card" : "Debit Card"}</strong>
                 </p>
-              
+
                 {editingPaymentId === payment.payment_id ? (
                   <>
                     <label>Card Number</label>
@@ -239,7 +270,7 @@ function Account() {
                         setEditCardNumber(formatted);
                       }}
                     />
-              
+
                     {payment.type === "credit" && (
                       <>
                         <label>Billing Address</label>
@@ -250,33 +281,36 @@ function Account() {
                         />
                       </>
                     )}
-              
-                    <button type="button" onClick={() => handleUpdatePayment(payment)}>
-                      Save
-                    </button>
-              
-                    <button type="button" onClick={() => setEditingPaymentId(null)}>
-                      Cancel
-                    </button>
+
+                    <div className="payment-actions">
+                      <button type="button" onClick={() => handleUpdatePayment(payment)}>
+                        Save
+                      </button>
+
+                      <button type="button" onClick={() => setEditingPaymentId(null)}>
+                        Cancel
+                      </button>
+                    </div>
                   </>
                 ) : (
                   <>
                     <p>Card Number: {payment.card_number}</p>
-              
+
                     {payment.type === "credit" && (
                       <p>Billing Address: {payment.billing_address}</p>
                     )}
+
                     <div className="payment-actions">
-                    <button type="button" onClick={() => handleStartEdit(payment)}>
-                      Edit
-                    </button>
-              
-                    <button
-                      type="button"
-                      onClick={() => handleDeletePayment(payment.payment_id)}
-                    >
-                      Delete
-                    </button>
+                      <button type="button" onClick={() => handleStartEdit(payment)}>
+                        Edit
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeletePayment(payment.payment_id)}
+                      >
+                        Delete
+                      </button>
                     </div>
                   </>
                 )}

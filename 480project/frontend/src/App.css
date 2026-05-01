@@ -1379,3 +1379,23 @@ nav div {
   margin-top: 18px;
   margin-bottom: 34px;
 }
+
+.rewards-mini-card {
+  max-width: 520px;
+  margin: 0 auto 32px;
+  padding: 24px 28px;
+  border: 1px solid #add5ef;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.72);
+  text-align: center;
+}
+
+.rewards-mini-card h2 {
+  margin: 0 0 10px;
+  font-size: 28px;
+  color: #12324a;
+}
+.rewards-mini-card p {
+  margin: 6px 0;
+  font-size: 17px;
+}

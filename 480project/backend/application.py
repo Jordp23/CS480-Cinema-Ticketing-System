@@ -529,7 +529,7 @@ def searchscreenings():
  
 
 # POST /tickets: reponse carries info for buying tickets for a screening
-# body: { title, theater_id, screen_id, num_tickets, payment_id?, email_address? }
+# body: { title, theater_id, screen_id, num_tickets, payment_id?, email_address?, use_reward? }
 @app.route("/tickets", methods=["POST"])
 def buytickets():
     data = request.get_json()
@@ -538,8 +538,9 @@ def buytickets():
     theater_id  = data.get("theater_id")
     screen_id   = data.get("screen_id")
     num_tickets = data.get("num_tickets")
-    payment_id  = data.get("payment_id")    # None for anonymous
-    email_addr  = data.get("email_address") # None for anonymous
+    payment_id  = data.get("payment_id")
+    email_addr  = data.get("email_address")
+    use_reward  = data.get("use_reward", False)
 
     if not all([title, theater_id, screen_id, num_tickets]):
         return jsonify({"error": "Missing required fields"}), 400
@@ -553,26 +554,25 @@ def buytickets():
     try:
         cur.execute("""
             SELECT title FROM Screening
-            WHERE  title      = %s
-              AND  theater_id = %s
-              AND  screen_id  = %s
+            WHERE title = %s
+              AND theater_id = %s
+              AND screen_id = %s
             FOR UPDATE;
         """, (title, theater_id, screen_id))
 
         if not cur.fetchone():
             return jsonify({"error": "Screening not found"}), 404
 
-        # count how many tickets have been sold
         cur.execute("""
             SELECT t.max_seats,
                    COALESCE(SUM(ts.num_sold), 0) AS sold
-            FROM   Theater t
+            FROM Theater t
             LEFT JOIN Ticketsale ts
                    ON ts.theater_id = t.theater_id
-                  AND ts.title      = %s
-                  AND ts.screen_id  = %s
-            WHERE  t.theater_id = %s
-            GROUP  BY t.max_seats;
+                  AND ts.title = %s
+                  AND ts.screen_id = %s
+            WHERE t.theater_id = %s
+            GROUP BY t.max_seats;
         """, (title, screen_id, theater_id))
 
         row = cur.fetchone()
@@ -587,15 +587,14 @@ def buytickets():
                 "error": f"Only {available} seat(s) left for this screening."
             }), 409
 
-        # Calculate ticket price
         cur.execute("""
             SELECT m.major_studio,
                    m.release_date,
-                   t.features LIKE '%%3D%%'          AS is_3d,
+                   t.features LIKE '%%3D%%' AS is_3d,
                    t.features LIKE '%%Fancy sound%%' AS has_sound
-            FROM   Movie m
-            JOIN   Theater t ON t.theater_id = %s
-            WHERE  m.title = %s;
+            FROM Movie m
+            JOIN Theater t ON t.theater_id = %s
+            WHERE m.title = %s;
         """, (theater_id, title))
 
         info = cur.fetchone()
@@ -603,10 +602,50 @@ def buytickets():
             return jsonify({"error": "Movie or theater info not found"}), 404
 
         major_studio, release_date, is_3d, has_sound = info
-        price = ticketprice(is_3d, has_sound, major_studio, release_date)
+        normal_price = ticketprice(is_3d, has_sound, major_studio, release_date)
 
-        # Insert the ticket sale
-        # order_id is the PK column name in cinema.sql 
+        used_reward = False
+        reward_discount = 0
+
+        if use_reward:
+            if not email_addr:
+                return jsonify({"error": "Login required to use rewards."}), 400
+
+            cur.execute("""
+                SELECT rewards_program
+                FROM Client
+                WHERE email_address = %s;
+            """, (email_addr,))
+
+            client = cur.fetchone()
+
+            if not client:
+                return jsonify({"error": "Client not found."}), 404
+
+            if client[0] != True:
+                return jsonify({"error": "You are not enrolled in rewards."}), 400
+
+            cur.execute("""
+                SELECT COALESCE(SUM(num_sold), 0)
+                FROM Ticketsale
+                WHERE email_address = %s;
+            """, (email_addr,))
+
+            total_tickets = cur.fetchone()[0]
+            free_tickets = total_tickets // 10
+
+            if free_tickets < 1:
+                return jsonify({"error": "No free ticket available yet."}), 400
+
+            reward_discount = normal_price
+            used_reward = True
+
+        total_price = round((normal_price * num_tickets) - reward_discount, 2)
+
+        # since cinema.sql has no reward_discount column,
+        # this stores the effective average price so the Tickets page total stays correct
+        effective_price_per_ticket = round(total_price / num_tickets, 2)
+
         cur.execute("""
             INSERT INTO Ticketsale
                 (payment_id, num_sold, title, theater_id, screen_id,
@@ -614,18 +653,27 @@ def buytickets():
             VALUES
                 (%s, %s, %s, %s, %s, %s, %s, NOW())
             RETURNING order_id;
-        """, (payment_id, num_tickets, title, theater_id, screen_id,
-              email_addr, price))
+        """, (
+            payment_id,
+            num_tickets,
+            title,
+            theater_id,
+            screen_id,
+            email_addr,
+            effective_price_per_ticket
+        ))
 
         order_id = cur.fetchone()[0]
         conn.commit()
 
         return jsonify({
-            "message":          "Tickets booked successfully!",
-            "order_id":         order_id,
-            "num_tickets":      num_tickets,
-            "price_per_ticket": price,
-            "total_price":      round(price * num_tickets, 2)
+            "message": "Tickets booked successfully!",
+            "order_id": order_id,
+            "num_tickets": num_tickets,
+            "price_per_ticket": normal_price,
+            "used_reward": used_reward,
+            "reward_discount": reward_discount,
+            "total_price": total_price
         }), 201
 
     except Exception as e:
@@ -635,7 +683,6 @@ def buytickets():
     finally:
         cur.close()
         conn.close()
-
 
 # POST /admin/screenings:  schedule a new screening
 # body: { title, theater_id, screening_date, timeslot }
@@ -1269,5 +1316,59 @@ def updatepayment(payment_id):
     finally:
         cur.close()
         conn.close()
+        
+#this is for rewards progress, 1 free ticket for every 10 tickets bought
+@app.route("/clients/<email>/rewards", methods=["GET"])
+def getrewards(email):
+    conn = getdbconnection()
+    cur = conn.cursor()
+
+    try:
+        cur.execute(
+            """
+            SELECT rewards_program
+            FROM Client
+            WHERE email_address = %s;
+            """,
+            (email,)
+        )
+
+        client = cur.fetchone()
+
+        if not client:
+            return jsonify({"error": "Client not found."}), 404
+
+        rewards_program = client[0]
+
+        cur.execute(
+            """
+            SELECT COALESCE(SUM(num_sold), 0)
+            FROM Ticketsale
+            WHERE email_address = %s;
+            """,
+            (email,)
+        )
+
+        total_tickets = cur.fetchone()[0]
+
+        free_tickets = total_tickets // 10
+        progress = total_tickets % 10
+        remaining = 10 - progress if progress != 0 else 10
+
+        return jsonify({
+            "rewards_program": rewards_program,
+            "total_tickets": total_tickets,
+            "free_tickets": free_tickets,
+            "progress": progress,
+            "remaining": remaining
+        })
+
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+
+    finally:
+        cur.close()
+        conn.close()
+        
 if __name__ == "__main__":
     app.run(debug=True)
