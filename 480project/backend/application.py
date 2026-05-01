@@ -14,7 +14,7 @@ CORS(app)
 def getdbconnection():
     conn = psycopg2.connect(
         host="localhost",
-        port="5433",
+        port="5432",
         dbname="cinema",
         user="postgres",
         password="postgres"
@@ -1125,6 +1125,73 @@ def getoccupancyreport():
     cur.close()
     conn.close()
     return jsonify(results)
+
+# GET /admin/reports/occupancy/summary?theater_id=<id>&from=<date>&to=<date>
+# all params optional — omit to get stats across all theaters and all time
+@app.route("/admin/reports/occupancy/summary", methods=["GET"])
+def getoccupancysummary():
+    theater_id = request.args.get("theater_id")
+    date_from  = request.args.get("from")
+    date_to    = request.args.get("to")
+
+    conn = getdbconnection()
+    cur  = conn.cursor()
+
+    filters = []
+    params  = []
+
+    if theater_id:
+        filters.append("s.theater_id = %s")
+        params.append(theater_id)
+    if date_from:
+        filters.append("s.screening_date >= %s")
+        params.append(date_from)
+    if date_to:
+        filters.append("s.screening_date <= %s")
+        params.append(date_to)
+
+    where = ("WHERE " + " AND ".join(filters)) if filters else ""
+
+    cur.execute(f"""
+        SELECT
+            ROUND(AVG(
+                COALESCE(ts_agg.tickets_sold, 0)::NUMERIC / t.max_seats * 100
+            ), 1) AS avg_occupancy_pct,
+            ROUND(MIN(
+                COALESCE(ts_agg.tickets_sold, 0)::NUMERIC / t.max_seats * 100
+            ), 1) AS min_occupancy_pct,
+            ROUND(MAX(
+                COALESCE(ts_agg.tickets_sold, 0)::NUMERIC / t.max_seats * 100
+            ), 1) AS max_occupancy_pct,
+            COUNT(*) AS total_screenings,
+            SUM(COALESCE(ts_agg.tickets_sold, 0)) AS total_tickets_sold
+        FROM Screening s
+        JOIN Theater t ON t.theater_id = s.theater_id
+        LEFT JOIN (
+            SELECT title, theater_id, screen_id, SUM(num_sold) AS tickets_sold
+            FROM Ticketsale
+            GROUP BY title, theater_id, screen_id
+        ) ts_agg
+               ON ts_agg.title      = s.title
+              AND ts_agg.theater_id = s.theater_id
+              AND ts_agg.screen_id  = s.screen_id
+        {where}
+    """, params)
+
+    row = cur.fetchone()
+    cur.close()
+    conn.close()
+
+    if not row or row[0] is None:
+        return jsonify({"error": "No screenings found for the given filters"}), 404
+
+    return jsonify({
+        "avg_occupancy_pct":  float(row[0]),
+        "min_occupancy_pct":  float(row[1]),
+        "max_occupancy_pct":  float(row[2]),
+        "total_screenings":   int(row[3]),
+        "total_tickets_sold": int(row[4]),
+    })
 
 # ~~~~~~~~~~~~~~~~~~ END: Admin Analytics ~~~~~~~~~~~~~~~~~
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getRevenueReport, getOccupancyReport } from "../api";
+import { getRevenueReport, getOccupancyReport, getOccupancySummary } from "../api";
 
 function StatCard({ label, value }) {
   return (
@@ -18,6 +18,22 @@ export default function Analytics() {
   const [loading,    setLoading]    = useState(true);
   const [error,      setError]      = useState(null);
   const [activeTab,  setActiveTab]  = useState("revenue");
+
+  // analytic summaries
+  const [summary,    setSummary]    = useState(null);
+  const [filterTheater, setFilterTheater] = useState("");
+  const [filterFrom,    setFilterFrom]    = useState("");
+  const [filterTo,      setFilterTo]      = useState("");
+
+  function loadSummary() {
+    getOccupancySummary({
+      theaterId: filterTheater || undefined,
+      from:      filterFrom    || undefined,
+      to:        filterTo      || undefined,
+    })
+      .then(data => setSummary(data.error ? null : data))
+      .catch(() => setSummary(null));
+  }
 
   useEffect(() => {
     Promise.all([getRevenueReport(), getOccupancyReport()])
@@ -146,6 +162,51 @@ export default function Analytics() {
           {/* occupancy tab */}
           {activeTab === "occupancy" && (
             <div className="panel">
+              {/* filter controls */}
+              <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", marginBottom: "16px", alignItems: "flex-end" }}>
+                <div>
+                  <div className="info-label" style={{ marginBottom: "4px" }}>Theater ID</div>
+                  <input
+                    type="number"
+                    placeholder="Any"
+                    value={filterTheater}
+                    onChange={e => setFilterTheater(e.target.value)}
+                    style={{ width: "90px", padding: "8px 12px", borderRadius: "8px",
+                            border: "1px solid #add5ef", fontSize: "0.9rem" }}
+                  />
+                </div>
+                <div>
+                  <div className="info-label" style={{ marginBottom: "4px" }}>From</div>
+                  <input
+                    type="date"
+                    value={filterFrom}
+                    onChange={e => setFilterFrom(e.target.value)}
+                    style={{ padding: "8px 12px", borderRadius: "8px",
+                            border: "1px solid #add5ef", fontSize: "0.9rem" }}
+                  />
+                </div>
+                <div>
+                  <div className="info-label" style={{ marginBottom: "4px" }}>To</div>
+                  <input
+                    type="date"
+                    value={filterTo}
+                    onChange={e => setFilterTo(e.target.value)}
+                    style={{ padding: "8px 12px", borderRadius: "8px",
+                            border: "1px solid #add5ef", fontSize: "0.9rem" }}
+                  />
+                </div>
+                <button className="btn-primary" onClick={loadSummary}>Calculate</button>
+              </div>
+
+              {/* summary stat cards */}
+              {summary && (
+                <div className="stat-grid" style={{ marginBottom: "20px" }}>
+                  <StatCard label="Avg Occupancy" value={`${summary.avg_occupancy_pct}%`} />
+                  <StatCard label="Min Occupancy" value={`${summary.min_occupancy_pct}%`} />
+                  <StatCard label="Max Occupancy" value={`${summary.max_occupancy_pct}%`} />
+                  <StatCard label="Screenings"    value={summary.total_screenings} />
+                </div>
+              )}
               <h3>Occupancy by Screening</h3>
               {occupancy.length === 0 ? (
                 <p className="empty-text">No screening data yet.</p>

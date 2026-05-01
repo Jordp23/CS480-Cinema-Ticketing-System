@@ -172,6 +172,15 @@ export async function getOccupancyReport() {
   const response = await fetch(`http://127.0.0.1:5000/admin/reports/occupancy`);
   return response.json();
 }
+
+export async function getOccupancySummary({ theaterId, from, to } = {}) {
+  const params = new URLSearchParams();
+  if (theaterId) params.append("theater_id", theaterId);
+  if (from)      params.append("from", from);
+  if (to)        params.append("to", to);
+  const response = await fetch(`http://127.0.0.1:5000/admin/reports/occupancy/summary?${params}`);
+  return response.json();
+}
 // ****************** END: Admin Analytics ******************
 
 // ****************** BEGIN: Movie Stars ******************
